@@ -1,0 +1,38 @@
+{
+  "split": "validation",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M",
+  "seed": 20261201,
+  "ablation": {
+    "dialogues": 120,
+    "selection": "30 dialogues per domain, sampled before scoring",
+    "cells": [
+      "recent_full",
+      "recent_sentence",
+      "relevant_full",
+      "relevant_sentence"
+    ],
+    "history": "Two completed QA pairs when available. Relevance uses the existing selector, with recency backfill for unfilled positions. Present both orders chronologically.",
+    "compression": "Select the one sentence with highest IDF-weighted overlap with the current question. Use the first in a tie. Keep all user text and shared User/Assistant formatting."
+  },
+  "routing": {
+    "thresholds": [
+      0.0,
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      1.0
+    ],
+    "short_distinct_terms": 4,
+    "rule": "Rewrite if history exists and the question is short, matches the original POINTERS regex, or first-result IDF coverage is below the threshold.",
+    "selection": "Within one percentage point of recent_full Hit@5, minimize rewrite rate then maximize Hit@5. If no threshold meets that target, maximize Hit@5 then minimize rewrite rate."
+  },
+  "latency": {
+    "sample": "one fixed turn per ablation dialogue",
+    "concurrency": 1,
+    "prompt_cache": false,
+    "order": "warm up before measurement; alternate fixed recent2 and conditional order",
+    "scope": "history preparation, local chat call if routed, BM25 searches"
+  },
+  "source_sha256": "05fa868b30fe8f6f1e6a31a55d7f681e8e7f67f90e77f41c781766bad18be8c8"
+}

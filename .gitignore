@@ -1,0 +1,41 @@
+# Local runtimes and model files
+/.runtime/
+/runtime/
+/tmp/
+.venv/
+*.gguf
+*.safetensors
+__pycache__/
+*.py[cod]
+
+# Local settings and generated state
+.env
+.env.*
+*.log
+*.pid
+*.sqlite*
+.DS_Store
+._*
+~$*
+/作业与考核信息2026.pptx
+
+# The synthetic demo corpus ships with the code. Other data is generated locally.
+/data/*
+!/data/campus.json
+/results/*
+!/results/reported/
+!/results/weights.sha256
+
+# Editable report sources and the finished PDF are versioned.
+/report/figures/
+/report/cvpr.sty
+/report/ieeenat_fullname.bst
+/report/report.pdf
+/report/*.aux
+/report/*.bbl
+/report/*.blg
+/report/*.out
+/output/*
+!/output/pdf/
+/output/pdf/*
+!/output/pdf/conditional_query_rewriting_report.pdf

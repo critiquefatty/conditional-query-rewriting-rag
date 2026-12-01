@@ -1,0 +1,375 @@
+{
+  "split": "test",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M",
+  "archive_sha256": "f0c034c249663d7b3cb08b19cf2cc2c3d101372485be982621d4711931a1ce00",
+  "protocol": "multidoc-bm25-five-methods-v1",
+  "run_signature": "402133e194709ff214788e3b9ce3daeea928127bd6b86a8d4ac7c403fbbfdc13",
+  "dialogues": 661,
+  "indexed_passages": 4608,
+  "pilot_turns_verified": null,
+  "all": {
+    "turns": 4335,
+    "methods": {
+      "current": {
+        "hit1_count": 897,
+        "hit5_count": 1707,
+        "hit1": 0.2069204152249135,
+        "hit5": 0.39377162629757784,
+        "mrr5": 0.27885044213763976,
+        "mean_history_tokens": 0
+      },
+      "concat": {
+        "hit1_count": 961,
+        "hit5_count": 2086,
+        "hit1": 0.22168396770472895,
+        "hit5": 0.481199538638985,
+        "mrr5": 0.31670895809304184,
+        "mean_history_tokens": 111.05905420991927
+      },
+      "rewrite": {
+        "hit1_count": 1226,
+        "hit5_count": 2438,
+        "hit1": 0.2828143021914648,
+        "hit5": 0.56239907727797,
+        "mrr5": 0.3883391003460205,
+        "mean_history_tokens": 111.05905420991927
+      },
+      "recent2": {
+        "hit1_count": 1246,
+        "hit5_count": 2435,
+        "hit1": 0.28742791234140713,
+        "hit5": 0.5617070357554786,
+        "mrr5": 0.39123798539023447,
+        "mean_history_tokens": 61.30818915801615
+      },
+      "selective": {
+        "hit1_count": 1179,
+        "hit5_count": 2330,
+        "hit1": 0.27197231833910035,
+        "hit5": 0.5374855824682814,
+        "mrr5": 0.3725643983083432,
+        "mean_history_tokens": 36.22283737024222
+      }
+    }
+  },
+  "unique_format_repairs": 0,
+  "by_stratum": {
+    "first": {
+      "turns": 661,
+      "methods": {
+        "current": {
+          "hit1_count": 222,
+          "hit5_count": 407,
+          "hit1": 0.3358547655068079,
+          "hit5": 0.6157337367624811,
+          "mrr5": 0.4467221381744831,
+          "mean_history_tokens": 0
+        },
+        "concat": {
+          "hit1_count": 223,
+          "hit5_count": 408,
+          "hit1": 0.3373676248108926,
+          "hit5": 0.6172465960665658,
+          "mrr5": 0.44823499747856776,
+          "mean_history_tokens": 0.03328290468986384
+        },
+        "rewrite": {
+          "hit1_count": 222,
+          "hit5_count": 408,
+          "hit1": 0.3358547655068079,
+          "hit5": 0.6172465960665658,
+          "mrr5": 0.4470247100353001,
+          "mean_history_tokens": 0.03328290468986384
+        },
+        "recent2": {
+          "hit1_count": 222,
+          "hit5_count": 407,
+          "hit1": 0.3358547655068079,
+          "hit5": 0.6157337367624811,
+          "mrr5": 0.4467221381744831,
+          "mean_history_tokens": 0
+        },
+        "selective": {
+          "hit1_count": 222,
+          "hit5_count": 408,
+          "hit1": 0.3358547655068079,
+          "hit5": 0.6172465960665658,
+          "mrr5": 0.4470247100353001,
+          "mean_history_tokens": 0.025718608169440244
+        }
+      }
+    },
+    "continued": {
+      "turns": 2938,
+      "methods": {
+        "current": {
+          "hit1_count": 499,
+          "hit5_count": 969,
+          "hit1": 0.16984343090537782,
+          "hit5": 0.3298162014976174,
+          "mrr5": 0.2305082822781941,
+          "mean_history_tokens": 0
+        },
+        "concat": {
+          "hit1_count": 718,
+          "hit5_count": 1551,
+          "hit1": 0.24438393464942137,
+          "hit5": 0.5279101429543908,
+          "mrr5": 0.34809961425005814,
+          "mean_history_tokens": 129.95575221238937
+        },
+        "rewrite": {
+          "hit1_count": 847,
+          "hit5_count": 1695,
+          "hit1": 0.28829135466303607,
+          "hit5": 0.5769230769230769,
+          "mrr5": 0.39702178352620887,
+          "mean_history_tokens": 129.95575221238937
+        },
+        "recent2": {
+          "hit1_count": 865,
+          "hit5_count": 1696,
+          "hit1": 0.29441797140912185,
+          "hit5": 0.5772634445200817,
+          "mrr5": 0.40138416156115364,
+          "mean_history_tokens": 70.25255275697754
+        },
+        "selective": {
+          "hit1_count": 800,
+          "hit5_count": 1578,
+          "hit1": 0.27229407760381213,
+          "hit5": 0.5371000680735194,
+          "mrr5": 0.37288404810528825,
+          "mean_history_tokens": 40.829135466303605
+        }
+      }
+    },
+    "switched": {
+      "turns": 736,
+      "methods": {
+        "current": {
+          "hit1_count": 176,
+          "hit5_count": 331,
+          "hit1": 0.2391304347826087,
+          "hit5": 0.44972826086956524,
+          "mrr5": 0.3210597826086957,
+          "mean_history_tokens": 0
+        },
+        "concat": {
+          "hit1_count": 20,
+          "hit5_count": 127,
+          "hit1": 0.02717391304347826,
+          "hit5": 0.17255434782608695,
+          "mrr5": 0.07327898550724642,
+          "mean_history_tokens": 135.3383152173913
+        },
+        "rewrite": {
+          "hit1_count": 157,
+          "hit5_count": 335,
+          "hit1": 0.21331521739130435,
+          "hit5": 0.45516304347826086,
+          "mrr5": 0.30097373188405796,
+          "mean_history_tokens": 135.3383152173913
+        },
+        "recent2": {
+          "hit1_count": 159,
+          "hit5_count": 332,
+          "hit1": 0.21603260869565216,
+          "hit5": 0.45108695652173914,
+          "mrr5": 0.3009057971014492,
+          "mean_history_tokens": 80.66440217391305
+        },
+        "selective": {
+          "hit1_count": 157,
+          "hit5_count": 344,
+          "hit1": 0.21331521739130435,
+          "hit5": 0.4673913043478261,
+          "mrr5": 0.3044157608695652,
+          "mean_history_tokens": 50.34375
+        }
+      }
+    }
+  },
+  "by_domain": {
+    "dmv": {
+      "turns": 1094,
+      "methods": {
+        "current": {
+          "hit1_count": 267,
+          "hit5_count": 506,
+          "hit1": 0.24405850091407677,
+          "hit5": 0.4625228519195612,
+          "mrr5": 0.3302711761121264,
+          "mean_history_tokens": 0
+        },
+        "concat": {
+          "hit1_count": 243,
+          "hit5_count": 523,
+          "hit1": 0.22212065813528337,
+          "hit5": 0.4780621572212066,
+          "mrr5": 0.3156611822059716,
+          "mean_history_tokens": 111.89488117001828
+        },
+        "rewrite": {
+          "hit1_count": 351,
+          "hit5_count": 655,
+          "hit1": 0.32084095063985374,
+          "hit5": 0.5987202925045704,
+          "mrr5": 0.4270871419865929,
+          "mean_history_tokens": 111.89488117001828
+        },
+        "recent2": {
+          "hit1_count": 365,
+          "hit5_count": 679,
+          "hit1": 0.3336380255941499,
+          "hit5": 0.6206581352833638,
+          "mrr5": 0.44372333942717795,
+          "mean_history_tokens": 61.35831809872029
+        },
+        "selective": {
+          "hit1_count": 352,
+          "hit5_count": 662,
+          "hit1": 0.3217550274223035,
+          "hit5": 0.6051188299817185,
+          "mrr5": 0.43269347958561793,
+          "mean_history_tokens": 35.155393053016454
+        }
+      }
+    },
+    "ssa": {
+      "turns": 1159,
+      "methods": {
+        "current": {
+          "hit1_count": 142,
+          "hit5_count": 358,
+          "hit1": 0.12251941328731665,
+          "hit5": 0.3088869715271786,
+          "mrr5": 0.19088294506758705,
+          "mean_history_tokens": 0
+        },
+        "concat": {
+          "hit1_count": 167,
+          "hit5_count": 434,
+          "hit1": 0.14408973252804141,
+          "hit5": 0.3744607420189819,
+          "mrr5": 0.22880356629278115,
+          "mean_history_tokens": 99.15099223468508
+        },
+        "rewrite": {
+          "hit1_count": 191,
+          "hit5_count": 494,
+          "hit1": 0.16479723899913717,
+          "hit5": 0.4262295081967213,
+          "mrr5": 0.26200747771067,
+          "mean_history_tokens": 99.15099223468508
+        },
+        "recent2": {
+          "hit1_count": 196,
+          "hit5_count": 481,
+          "hit1": 0.16911130284728215,
+          "hit5": 0.41501294219154444,
+          "mrr5": 0.26051193557664654,
+          "mean_history_tokens": 56.76445211389129
+        },
+        "selective": {
+          "hit1_count": 182,
+          "hit5_count": 456,
+          "hit1": 0.15703192407247626,
+          "hit5": 0.39344262295081966,
+          "mrr5": 0.24584411849295376,
+          "mean_history_tokens": 33.52459016393443
+        }
+      }
+    },
+    "studentaid": {
+      "turns": 832,
+      "methods": {
+        "current": {
+          "hit1_count": 227,
+          "hit5_count": 372,
+          "hit1": 0.27283653846153844,
+          "hit5": 0.44711538461538464,
+          "mrr5": 0.3427483974358975,
+          "mean_history_tokens": 0
+        },
+        "concat": {
+          "hit1_count": 222,
+          "hit5_count": 472,
+          "hit1": 0.2668269230769231,
+          "hit5": 0.5673076923076923,
+          "mrr5": 0.3737780448717948,
+          "mean_history_tokens": 111.5264423076923
+        },
+        "rewrite": {
+          "hit1_count": 303,
+          "hit5_count": 538,
+          "hit1": 0.3641826923076923,
+          "hit5": 0.6466346153846154,
+          "mrr5": 0.47467948717948677,
+          "mean_history_tokens": 111.5264423076923
+        },
+        "recent2": {
+          "hit1_count": 297,
+          "hit5_count": 540,
+          "hit1": 0.35697115384615385,
+          "hit5": 0.6490384615384616,
+          "mrr5": 0.4713541666666662,
+          "mean_history_tokens": 62.97716346153846
+        },
+        "selective": {
+          "hit1_count": 278,
+          "hit5_count": 508,
+          "hit1": 0.33413461538461536,
+          "hit5": 0.6105769230769231,
+          "mrr5": 0.4423878205128202,
+          "mean_history_tokens": 38.00600961538461
+        }
+      }
+    },
+    "va": {
+      "turns": 1250,
+      "methods": {
+        "current": {
+          "hit1_count": 261,
+          "hit5_count": 471,
+          "hit1": 0.2088,
+          "hit5": 0.3768,
+          "mrr5": 0.2728799999999997,
+          "mean_history_tokens": 0
+        },
+        "concat": {
+          "hit1_count": 329,
+          "hit5_count": 657,
+          "hit1": 0.2632,
+          "hit5": 0.5256,
+          "mrr5": 0.3611466666666659,
+          "mean_history_tokens": 121.0576
+        },
+        "rewrite": {
+          "hit1_count": 381,
+          "hit5_count": 751,
+          "hit1": 0.3048,
+          "hit5": 0.6008,
+          "mrr5": 0.4140933333333323,
+          "mean_history_tokens": 121.0576
+        },
+        "recent2": {
+          "hit1_count": 388,
+          "hit5_count": 735,
+          "hit1": 0.3104,
+          "hit5": 0.588,
+          "mrr5": 0.41318666666666587,
+          "mean_history_tokens": 64.3664
+        },
+        "selective": {
+          "hit1_count": 367,
+          "hit5_count": 704,
+          "hit1": 0.2936,
+          "hit5": 0.5632,
+          "mrr5": 0.39095999999999914,
+          "mean_history_tokens": 38.472
+        }
+      }
+    }
+  }
+}

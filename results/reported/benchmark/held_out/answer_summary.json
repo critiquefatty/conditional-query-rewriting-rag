@@ -1,0 +1,89 @@
+{
+  "reviewer": "Single AI-assisted blinded review",
+  "questions": 64,
+  "rated_responses": 192,
+  "sample_definition": "Eight distinct solution turns per each of four domains and two document-continuity groups.",
+  "totals": {
+    "current": {
+      "accuracy": {
+        "partial": 13,
+        "abstain": 15,
+        "correct": 27,
+        "incorrect": 9
+      },
+      "citation": {
+        "partial": 19,
+        "none": 15,
+        "supported": 20,
+        "unsupported": 10
+      },
+      "abstention": {
+        "na": 49,
+        "justified": 15
+      },
+      "joint_correct_supported": 16
+    },
+    "recent2": {
+      "accuracy": {
+        "partial": 16,
+        "correct": 32,
+        "incorrect": 12,
+        "abstain": 4
+      },
+      "citation": {
+        "unsupported": 16,
+        "supported": 28,
+        "partial": 16,
+        "none": 4
+      },
+      "abstention": {
+        "na": 60,
+        "justified": 4
+      },
+      "joint_correct_supported": 22
+    },
+    "conditional": {
+      "accuracy": {
+        "partial": 16,
+        "correct": 31,
+        "incorrect": 14,
+        "abstain": 3
+      },
+      "citation": {
+        "unsupported": 16,
+        "supported": 26,
+        "partial": 19,
+        "none": 3
+      },
+      "abstention": {
+        "na": 61,
+        "justified": 3
+      },
+      "joint_correct_supported": 21
+    }
+  },
+  "verified_conditional_answer_routes": {
+    "recent2": 42,
+    "current": 22
+  },
+  "conditional_minus_recent2": {
+    "correctness": {
+      "delta": -0.015625,
+      "conditional_only": 1,
+      "recent2_only": 2,
+      "ci95": [
+        -0.0625,
+        0.03125
+      ]
+    },
+    "correct_and_fully_supported": {
+      "delta": -0.015625,
+      "conditional_only": 0,
+      "recent2_only": 1,
+      "ci95": [
+        -0.046875,
+        0.0
+      ]
+    }
+  }
+}

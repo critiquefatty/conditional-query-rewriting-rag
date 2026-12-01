@@ -1,0 +1,49 @@
+{
+  "split": "test",
+  "verified_method_turns": 21675,
+  "replayed_method_turns": 160,
+  "bootstrap": {
+    "replicates": 3000,
+    "seed": 20261130,
+    "unit": "dialogue",
+    "interval": "95% paired percentile interval, weighted by turns"
+  },
+  "comparisons": {
+    "recent2": {
+      "baseline": "recent2",
+      "turns": 4335,
+      "both": 2128,
+      "only_selective": 202,
+      "only_baseline": 307,
+      "neither": 1698,
+      "hit5_difference": -0.02422145328719723,
+      "hit5_ci95": [
+        -0.03421993546906287,
+        -0.014205634862060808
+      ],
+      "mrr5_difference": -0.018673587081891582,
+      "mrr5_ci95": [
+        -0.02648671643723306,
+        -0.011256657502825972
+      ]
+    },
+    "rewrite": {
+      "baseline": "rewrite",
+      "turns": 4335,
+      "both": 2099,
+      "only_selective": 231,
+      "only_baseline": 339,
+      "neither": 1666,
+      "hit5_difference": -0.02491349480968858,
+      "hit5_ci95": [
+        -0.03619275417752536,
+        -0.013425925925925926
+      ],
+      "mrr5_difference": -0.015774702037677814,
+      "mrr5_ci95": [
+        -0.024197730545826787,
+        -0.007419093634891729
+      ]
+    }
+  }
+}

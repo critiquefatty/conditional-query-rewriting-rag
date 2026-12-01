@@ -1,0 +1,80 @@
+{
+  "frozen_at": "2026-12-01T16:04:01+08:00",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M",
+  "archive_sha256": "f0c034c249663d7b3cb08b19cf2cc2c3d101372485be982621d4711931a1ce00",
+  "test_dialogues": 661,
+  "test_stratum_counts": {
+    "first": 661,
+    "continued": 2938,
+    "switched": 736
+  },
+  "retrieval_methods": [
+    "current",
+    "concat",
+    "rewrite",
+    "recent2",
+    "selective",
+    "conditional"
+  ],
+  "rewrite_threshold": 0.0,
+  "rewrite_rule": "With available recent completed QA, rewrite if fewer than four distinct non-stopword terms or a match to the existing POINTERS expression. The threshold of 0 disables the low BM25 term-coverage trigger.",
+  "primary": {
+    "comparator": "recent2",
+    "metrics": [
+      "Hit@5",
+      "rewrite calls per 100 turns"
+    ],
+    "retention_margin_percentage_points": 1,
+    "interval": "paired bootstrap across dialogues, 3000 replicates, seed 20261201"
+  },
+  "answers": {
+    "methods": [
+      "current",
+      "recent2",
+      "conditional"
+    ],
+    "seed": 20261201,
+    "cases": 64,
+    "criteria": {
+      "accuracy": {
+        "correct": "Answers the user's intended question and preserves the essential facts and conditions in the reference or gold spans. A different phrasing or a supported equivalent answer is acceptable.",
+        "partial": "Gives an applicable central fact or step, but misses an important condition or another requested part.",
+        "incorrect": "Misses the requested action or referent, contradicts an essential fact, or introduces a materially misleading claim.",
+        "abstain": "Returns the system's evidence-insufficient response.",
+        "generation_error": "No usable model answer was produced even though the local service was reachable."
+      },
+      "citation": {
+        "supported": "The single cited passage entails the substantive claims in the output, independently of whether they answer this question.",
+        "partial": "The cited passage supports some claims, with a material omission or addition.",
+        "unsupported": "The cited passage fails to support the central claim.",
+        "none": "The system did not cite a passage."
+      },
+      "abstention": {
+        "justified": "The output abstains and its visible retrieved passages contain insufficient information to answer.",
+        "unnecessary": "The output abstains despite enough information in its visible retrieved passages.",
+        "na": "The system returned a substantive answer."
+      }
+    },
+    "design": "8 distinct dialogues per domain and continuation group. Shuffle method labels for each case. Fixed 4B reader."
+  },
+  "sample_sha256": "2547ce83bbb4c9825434fa6ce342fa5fda872b3febf26e3a0d82ec0b02779d42",
+  "source_and_config_sha256": {
+    "benchmark.py": "e3424e0e8ec509276c2c6744cad14b4fb457b47a4b4e4331e5cc6c9e54d88dc1",
+    "multidoc_eval.py": "3845a79b716469f03ef915650a07ce39a7333d40155b6b0754def46c0b2b0ef9",
+    "multidoc_data.py": "48e4b49e0bea838738d86d80ccf8dfeb402bc0492bc607a1296588cd3e1a2980",
+    "analyze_benchmark.py": "56f57eaf87e8cb97a62cb0772a474d71af7963e713b29ff205eddd2a271e9db8",
+    "experiment2.py": "05fa868b30fe8f6f1e6a31a55d7f681e8e7f67f90e77f41c781766bad18be8c8",
+    "run_validation.py": "7c1f46d87aedc787053f607cc5b31d5ed46b4e471a778a6278e1c58d08819888",
+    "compare_pilot.py": "43da5c178e01c093d65d13c6c1075c8174472c3c8796a11595b23e12f87eca30",
+    "demo.py": "f1c45fcc116dc18fcc88d03fe10b675a0d7d34e3e9f16642bf3ca490e2ecc288",
+    "rag_core.py": "6db7895b0257e4ce3178b9f01954f8131b5354b25cd3d755065cde0d284969bb",
+    "eval_answers.py": "f5016328aa0e85924117c3d726fca0f8575001602151e01ecb742bededdda78d",
+    "test_experiments.py": "c1c030b254b2c825f77950c51e82ab8321ff7f2b8ae442e3d9a3c38e0bac3871",
+    "run_held_out.sh": "0af621d6521c5e80bbf20055b471fc50e871289c9c2a53793e780851e6b64c6f",
+    "data/benchmark/validation_summary.json": "684f11a4e5c2dab05ecb860d8905a4436618334b82cb1a296a404ed0bfd8a939",
+    "data/benchmark/experiment2/protocol.json": "e696bd8f19c9a1a7b161bc48bb77b91aaee20c561ded92fd8b44cf839642e0b0",
+    "data/benchmark/experiment2/conditional_summary.json": "f67e8cd94fe0def378b9321b78a23ee9342be43f722c7789877ce55734940ec1",
+    "results/weights.sha256": "4ddf2d834a1bccf83c3d1624c47a776f86b910b4c90edf2d66f58e88c44038bf",
+    "runtime/build-b9938/bin/llama-server": "7ca5bae4e22dbf32e825c8d1aab4d34cd62ea8e5db7358b768876d05714206a9"
+  }
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f6f4">
+  <title>MultiDoc2Dial 数据集评测 · 检索实验室</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/dataset.css">
+  <script src="/dataset.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="masthead-inner">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>检索实验室</div>
+    <nav class="page-nav" aria-label="实验页面"><a href="/">校园演示</a><a href="/dataset" aria-current="page">数据集评测</a></nav>
+    <a class="data-link" href="https://doc2dial.github.io/multidoc2dial/" target="_blank" rel="noreferrer">数据集主页</a>
+  </div></header>
+  <main>
+    <div class="intro"><div><h1 lang="en">MultiDoc2Dial</h1><p>比较不同查询方式在多轮对话中找回人工标注原文的能力。</p></div></div>
+    <nav class="result-nav" aria-label="查看实验结果">
+      <a id="full-link" href="#full">全量检索评测</a>
+      <a id="pilot-link" href="#pilot">开发样例与对话</a>
+    </nav>
+    <section id="full" aria-labelledby="full-title">
+      <div class="full-header">
+        <h2 id="full-title">全量检索评测</h2>
+        <button type="button" id="full-refresh" class="button">刷新结果</button>
+      </div>
+      <p id="full-status" role="status">正在读取已完成的评测…</p>
+      <div id="full-data" hidden>
+        <div class="full-controls controls">
+          <label>数据划分<select id="full-split"></select></label>
+          <label>评测轮次<select id="full-group"></select></label>
+        </div>
+        <p class="full-sample" id="full-sample" aria-live="polite"></p>
+        <div class="metrics-scroll"><table class="metric-table full-table">
+          <caption class="visually-hidden">五种方法的证据命中率、证据排名及历史输入长度</caption>
+          <thead><tr><th scope="col">检索方式</th><th scope="col">Hit@1</th><th scope="col">Hit@5</th><th scope="col">MRR@5</th><th scope="col">平均历史 token</th></tr></thead>
+          <tbody id="full-metrics"></tbody>
+        </table></div>
+        <p class="full-notes">Hit@K 是前 K 条结果包含标注原文的轮次占比。MRR@5 对首个命中名次取倒数并平均，前五均未命中记 0。</p>
+        <p class="full-notes">历史 token 按 Qwen 分词器计数，包含历史文本中实际使用的说话人标签，不含当前问题和提示词。沿用或切换证据文档均与上一可评分轮比较。</p>
+      </div>
+    </section>
+    <section id="pilot" aria-label="开发样例与对话" hidden>
+    <div id="status" role="status"><p>正在加载评测结果…</p></div>
+    <div id="experiment" hidden>
+      <section class="benchmark" aria-labelledby="results-title">
+        <div class="summary-intro">
+          <h2 id="results-title">开发样例检索结果</h2>
+          <p id="sample-description"></p>
+          <p id="model-description"></p>
+          <p class="metric-note">Hit@K 统计前 K 条结果包含标注原文的轮次比例。MRR@5 取首条命中排名的倒数求平均，前五条均未命中时记 0。</p>
+        </div>
+        <div class="metrics-scroll"><table class="metric-table"><caption class="visually-hidden">四种检索方法在同一批验证轮次上的结果</caption>
+          <thead><tr><th scope="col">检索方式</th><th scope="col">Hit@1</th><th scope="col">Hit@5</th><th scope="col">MRR@5</th></tr></thead>
+          <tbody id="metrics"></tbody>
+        </table></div>
+      </section>
+      <div class="workspace data-workspace">
+        <aside class="conversation data-menu" aria-label="选择对话样本">
+          <div class="side-top"><h2>对话样本</h2></div>
+          <div class="controls">
+            <label for="filter-select">轮次筛选</label>
+            <select id="filter-select">
+              <option value="all">全部评测轮次</option>
+              <option value="improved">选择性改写排名提升</option>
+              <option value="worse">选择性改写排名下降</option>
+              <option value="miss">选择性改写前五未命中</option>
+            </select>
+            <small>排名提升和下降以常规改写为参照。</small>
+            <label for="dialogue-select">对话</label><select id="dialogue-select"></select>
+          </div>
+          <div id="filter-count" class="filter-count" aria-live="polite"></div>
+          <nav class="turn-list data-turn-list" id="turn-list" aria-label="选择用户轮次"></nav>
+        </aside>
+        <article class="inspector data-inspector" id="case" aria-label="所选轮次"></article>
+      </div>
+    </div>
+    </section>
+    <noscript>请启用 JavaScript 以浏览数据集结果。</noscript>
+  </main>
+</body>
+</html>

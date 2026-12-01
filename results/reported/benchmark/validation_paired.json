@@ -1,0 +1,68 @@
+{
+  "split": "validation",
+  "verified_method_turns": 22135,
+  "replayed_method_turns": 160,
+  "bootstrap": {
+    "replicates": 3000,
+    "seed": 20261130,
+    "unit": "dialogue",
+    "interval": "95% paired percentile interval, weighted by turns"
+  },
+  "comparisons": {
+    "recent2": {
+      "baseline": "recent2",
+      "turns": 4427,
+      "both": 2132,
+      "only_selective": 208,
+      "only_baseline": 284,
+      "neither": 1803,
+      "hit5_difference": -0.017167381974248927,
+      "hit5_ci95": [
+        -0.026321709786276716,
+        -0.007709706870732877
+      ],
+      "mrr5_difference": -0.010906558241096308,
+      "mrr5_ci95": [
+        -0.018559076824470163,
+        -0.0033041031863269383
+      ]
+    },
+    "rewrite": {
+      "baseline": "rewrite",
+      "turns": 4427,
+      "both": 2120,
+      "only_selective": 220,
+      "only_baseline": 325,
+      "neither": 1762,
+      "hit5_difference": -0.02371809351705444,
+      "hit5_ci95": [
+        -0.03444525294552032,
+        -0.012778294652092584
+      ],
+      "mrr5_difference": -0.013993675175062116,
+      "mrr5_ci95": [
+        -0.02216855268865673,
+        -0.005845622571035753
+      ]
+    }
+  },
+  "recent2_vs_full_rewrite": {
+    "method": "recent2",
+    "baseline": "rewrite",
+    "turns": 4427,
+    "both": 2272,
+    "only_baseline": 173,
+    "neither": 1838,
+    "hit5_difference": -0.006550711542805511,
+    "hit5_ci95": [
+      -0.015111278028791388,
+      0.0018067051434183569
+    ],
+    "mrr5_difference": -0.003087116933965816,
+    "mrr5_ci95": [
+      -0.009189453068722082,
+      0.003210543476677414
+    ],
+    "only_method": 144
+  }
+}

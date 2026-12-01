@@ -1,0 +1,264 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[OT1]{fontenc}
+\usepackage[pagenumbers]{cvpr}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\hypersetup{pdftitle={Conditional Query Rewriting for Efficient Conversational RAG},
+            pdfauthor={Course Project Team}}
+\def\confName{CVPR}
+\def\confYear{2026}
+\title{Conditional Query Rewriting for Efficient Conversational RAG}
+\author{Course Project Team\\
+{\small Machine Learning Course Project Draft}}
+\begin{document}
+\raggedbottom
+\maketitle
+
+\begin{abstract}
+Conversational retrieval often benefits from rewriting a short follow-up into a standalone query. Rewriting every turn with history incurs a model call even when the current question already identifies the topic. We test a rule that invokes a fixed recent-two-turn rewriter only for short or referential questions. On 4,335 scored MultiDoc2Dial test turns, using the official structure-based index, conditional rewriting obtains 57.83\% Hit@5 against 58.02\% for fixed recent-two-turn rewriting. The paired 95\% interval for the difference is $[-0.67, 0.30]$ percentage points. The rule reduces rewrite calls from 3,674 to 2,702 (26.5\%). A paired index comparison keeps the queries and routing fixed. Replacing roughly 100-word chunks with the official 4,110 passages raises conditional Hit@5 by 2.71 points on validation and 2.15 points on test. A history ablation measures the retrieval and token costs of sentence extraction, and a preliminary answer assessment evaluates correctness and citation support on the original index.
+
+\end{abstract}
+
+\section{Introduction}
+
+Retrieval-augmented generation (RAG) supplies a language model with external text at generation time \cite{lewis2020rag}. The usefulness of that text depends on how the system translates a user's turn into a search query. A follow-up such as \emph{How much does it cost?} may be clear in conversation yet leave a sparse retriever without a name to search for. The previous answer may supply the program, document type, or condition that the user omitted. A new question can already name the relevant entity. Rewriting it with old context can carry an unrelated entity into the search.
+
+A conversational system can recover missing context by rewriting the latest question on every turn. A short recent history keeps the input bounded, while the system still pays for one model call before retrieval. We treat the decision to invoke this rewriter as part of query construction. The question is how much retrieval quality a system can preserve while avoiding some of these calls, with the rewriter, index, and passage budget held fixed.
+
+We study the English MultiDoc2Dial benchmark \cite{feng2021multidoc}, where annotated evidence can move between documents within a dialogue. Our conditional method invokes the same model and prompt as the fixed recent-two-turn comparator when the question is short or contains a cue such as \emph{it}, \emph{this}, or \emph{instead}. Other turns use the original query. We tune the rule on validation and freeze it before the initial test run. The main retrieval analysis replays the resulting queries on the official structure-based index. A paired comparison with the original word-budget index tests sensitivity to passage construction. A separate factorial ablation examines how choosing historical turns and reducing their answers to one sentence affect retrieval.
+
+We measure evidence retrieval and rewrite usage over the held-out split, and examine document continuity and paired failures to explain the observed trade-off. We also assess answers generated from the original word-budget index on a stratified test sample. A retrieved passage can be relevant while the generated reply cites another passage or omits a qualification, so we assess correctness and citation support separately.
+
+\section{Related Work}
+
+\paragraph{Document-grounded dialogue.}
+MultiDoc2Dial provides multi-turn interactions whose agent turns are grounded in spans from a shared document collection \cite{feng2021multidoc}. Its annotations let us study evidence retrieval across consecutive turns, including turns with nonoverlapping source documents. We use these annotations to evaluate query construction within a common sparse-retrieval pipeline.
+
+\paragraph{Conversational query construction.}
+CONQRR rewrites questions using reinforcement learning with a retrieval-based reward \cite{wu2022conqrr}. History-Aware Conversational Dense Retrieval selects useful historical turns for context-denoised query reformulation and dense retrieval \cite{mo2024history}. These works motivate comparing which portions of dialogue are useful. Our controlled comparisons use a fixed instruction model and BM25 \cite{robertson2009bm25}. They vary how much dialogue the model receives and when the rewrite is requested.
+
+\paragraph{Conditional inference.}
+FLARE decides when to request additional evidence during generation \cite{jiang2023active}. Our decision occurs before answer generation, choosing a raw or rewritten query. Both branches return up to five ranked passages to the same answerer. This isolates the rewrite call and makes it possible to replay routing decisions on saved rankings.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Shared retrieval and generation pipeline}
+
+The main retrieval evaluation indexes 488 documents as 4,110 passages using MultiDoc2Dial's official structure-based preprocessing \cite{feng2021multidoc}. Consecutive spans are grouped using the dataset's section IDs and titles. Each passage includes its hierarchical title path. Our original index groups contiguous spans into 4,608 passages of roughly 100 whitespace-delimited words and keeps the original span boundaries. Both indexes retain document and span identifiers for scoring.
+
+BM25 uses $k_1=1.2$ and $b=0.75$ on lowercased word and number tokens after stopword removal. Document-title tokens receive double frequency, and repeated query terms have logarithmically scaled weight. Every method returns up to five passages. The paired index comparison reuses the same queries and route decisions. For the IDF-dependent history selectors, this preserves the context chosen on the original index.
+
+Rewriting and answer generation both use Qwen3-4B-Instruct-2507 \cite{qwen2025card} in Q4\_K\_M quantization with temperature zero. The common rewrite prompt asks for a standalone English query in a JSON field. It instructs the model to preserve the subject and constraints of the latest user turn. The model receives the current question and the history selected by each method. A method that supplies no history searches the original question.
+
+A common answer prompt receives the current question, the prior human dialogue, and the ranked passages from one retrieval method. It uses dialogue to resolve references and limits factual support to retrieved passages. The model produces an English reply and the rank of one supporting passage, with rank zero representing insufficient evidence. The dialogue and reader are shared across answering arms, so only the retrieved passages vary.
+
+\subsection{Query construction baselines}
+
+\textbf{Current query} searches the latest question directly. \textbf{Full concatenation} appends that question to the prior dialogue and sends the result to BM25. Both require zero rewrite calls. \textbf{Full-history rewrite} supplies all prior dialogue to the model. \textbf{Fixed recent-2} supplies the most recent two completed human question--answer pairs, or one when only one is available. This bounded context forms our primary comparator.
+
+\textbf{Original selective} chooses up to two prior turns using inverse-document-frequency (IDF) weighted overlap. Its score combines overlap with the historical user question and the best-matching sentence of the historical answer. The immediate turn receives additional weight for a short or referential follow-up. The method retains the selected user questions and includes zero or one answer sentence per selected turn. An empty selection falls back to the original query. The number and identity of turns and the amount of answer text can therefore vary together.
+
+\subsection{Conditional rewriting}
+
+Let $q_t$ be the current question and $H_t^{(2)}$ the most recent two completed pairs. Let $n(q_t)$ count distinct terms after stopword removal. Let $p(q_t)$ indicate a word-boundary match to a fixed, case-insensitive list of cues. The list is \emph{it, its, this, that, those, these, they, them, such, another, else, instead, same, also, yes, no}. The held-out gate is
+\begin{equation}
+g_t = \mathbf{1}\!\left[H_t^{(2)}\neq\varnothing\right]
+      \mathbf{1}\!\left[n(q_t)<4 \;\lor\; p(q_t)\right].
+\end{equation}
+When $g_t=1$, the system rewrites with $H_t^{(2)}$ and searches the resulting query. Otherwise it searches $q_t$. The rewrite branch is exactly fixed recent-2. Both decisions depend only on the question and available history.
+
+During validation we also considered a lexical-coverage trigger. We compute the fraction of the original question's indexed IDF weight whose terms occur in the title or text of the first BM25 hit. This fraction is zero for an empty retrieval or zero total IDF weight. A candidate threshold adds a rewrite when coverage is below the threshold. Threshold zero disables this trigger and yields the rule above. The validation sweep reuses both retrieval branches without changing how either branch produces a query.
+
+\subsection{Controlled history ablation}
+
+We cross two selection rules with two answer formats. One selection rule takes the most recent turns. The other applies the relevance selector and fills unused positions from the most recent completed pairs. When at least two completed pairs exist, both select exactly two. They present them in chronological order. In each case, the historical user questions, speaker labels, and rewrite prompt use the same format.
+
+In the full condition, each historical answer is intact. In the one-sentence condition, the system retains the sentence with greatest IDF-weighted overlap with $q_t$, with the earliest sentence breaking a tie. The compression affects the history in the rewrite prompt. The original selective baseline remains a distinct main method because it can use fewer pairs or omit a historical answer entirely.
+
+\section{Experimental Protocol}
+\label{sec:protocol}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Split & Dialogues & Turns & First & Same & Switch \\
+\midrule
+\input{figures/splits_rows}
+\end{tabular}
+\caption{Scored turns by annotated evidence-document continuity. Same indicates overlap with the previous scored turn's source documents. Switch indicates disjoint source documents.}
+\label{tab:splits}
+\end{table}
+
+\subsection{Data and held-out evaluation}
+
+The dialogues cover motor vehicle services, social security, student aid, and veterans' affairs. A turn is scored when a user question is immediately followed by a human agent turn with evidence references. Each system receives the same human history up to that question. The current agent response and references are reserved for scoring. Validation and test contain distinct dialogue IDs and share the document index. The test therefore measures retrieval on held-out conversations within a shared knowledge collection.
+
+Table~\ref{tab:splits} gives the split sizes. We compare the set of annotated documents for a scored turn with the set for the previous scored turn in that dialogue. An overlap indicates continuation. Disjoint sets indicate a document switch. The first scored turn of each dialogue is kept separate. These groups describe documented evidence use. A switch may occur within one broad topic, and a topical change may remain within one long document.
+
+Before the full runs, we compared 1.5B and 4B Qwen checkpoints on 30 validation dialogues containing 195 scored turns using the word-budget index. Both checkpoints used Q4\_K\_M on the same RTX 3090. For fixed recent-2, Hit@5 rose from 54.36\% to 64.10\%. The 4B checkpoint was then used for full validation, gate selection, and held-out testing. The pilot dialogues are part of validation.
+
+\subsection{Metrics, selection rule, and compute}
+
+A passage counts as a hit if it contains any annotated evidence span, matched by domain, document, and span identifier. Hit@1 and Hit@5 are the proportions of turns with a hit at rank one and at ranks one through five. MRR@5 averages the reciprocal rank of the first hit and assigns zero to misses. Mean history tokens count only the history used for query construction under the Qwen tokenizer. For concatenation those tokens enter the lexical retriever. In the rewriting arms they enter the model.
+
+The primary comparison is conditional versus fixed recent-2 on overall test Hit@5 and rewrite calls. We set an allowable Hit@5 loss of one percentage point. On the original validation index we sweep coverage thresholds $\{0,0.2,0.4,0.6,0.8,1.0\}$ and select the smallest rewrite rate within that margin. A tie favors higher Hit@5. The selected threshold, metrics, margin, and answer sample were recorded before the initial test run. We subsequently replayed the archived validation and test queries on the official index with the gate frozen. The index comparison is retrospective and uses the same scored turns and span-level hit rule under both passage constructions.
+
+We compute paired 95\% percentile intervals by resampling whole dialogues with replacement, using 3,000 replicates and retaining within-dialogue method pairing. The statistic weights individual turns. Each turn that routes to the model contributes one logical rewrite call. Cache hits and exceptional response-format retries are implementation details outside this measure. Runs used llama.cpp b9938 and a single NVIDIA RTX 3090.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& Validation & \multicolumn{6}{c}{Held-out test} \\
+\cmidrule(lr){2-2}\cmidrule(l){3-8}
+Method & Hit@5 & Hit@1 & Hit@5 & MRR@5 & History tokens & Same Hit@5 & Switch Hit@5 \\
+\midrule
+\input{figures/retrieval_rows}
+\end{tabular}
+\caption{Retrieval results on the official structure-based index for six query construction methods. Hits are percentages. History tokens are means per scored turn. Validation has 4,427 scored turns. Test has 4,335, of which 2,938 share an evidence document with the previous scored turn and 736 have a document switch. The other 661 are first scored turns.}
+\label{tab:retrieval}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/held_out_tradeoff.pdf}
+\caption{Held-out quality and rewrite usage on the official structure-based index. Panel (b) reports paired dialogue-bootstrap 95\% intervals. The dashed line shows the preset loss margin for the overall comparison. Subgroup intervals describe differences within each evidence-document condition.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\subsection{Answer assessment and timing}
+
+The answer assessment uses the original word-budget index. We selected 64 distinct test dialogues before the initial ranking, with eight solution turns per combination of four domains and two continuity groups. Each sampled question is answered using evidence from the current query, fixed recent-2, and conditional methods. A reviewer sees the question, prior dialogue, reference reply, gold spans, generated reply, and selected citation. Method labels are shuffled within each case. The rubric distinguishes fully correct, partial, incorrect, and evidence-insufficient responses. Citation support measures whether the cited passage supports the substantive claims in the reply. The joint outcome requires both a fully correct answer and a fully supporting citation.
+
+Retrieval-stage latency on the word-budget index is measured on 120 paired validation turns using the same 3090 and one request at a time. Each measured path includes history preparation, the model rewrite when called, and all BM25 searches on that path. Prompt caching is disabled. We warm up the server and alternate the call order between methods. The timing covers retrieval before answer generation.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Full validation and held-out retrieval}
+
+On the original validation index, the sweep selected coverage threshold zero. The resulting gate reaches 54.35\% Hit@5 with 61.33 rewrite calls per 100 turns. Threshold one reaches 54.60\% with 78.31 calls. We carry the selected gate into the structure-based replay. On that index, fixed recent-2 leads validation at 57.38\% Hit@5, followed by full-history rewriting at 57.19\% and conditional rewriting at 57.06\%.
+
+Table~\ref{tab:retrieval} shows the main results. Fixed recent-2 reaches 58.02\% Hit@5 on test (2,515 hits) and conditional rewriting reaches 57.83\% (2,507 hits). Hit@1 is 30.61\% and 30.54\%, respectively. Of the 106 turns where their top-five outcomes differ, conditional has 49 exclusive hits and fixed recent-2 has 57.
+
+Conditional rewriting reduces calls from 3,674 to 2,702, equivalent to 84.75 versus 62.33 calls per 100 turns. Mean history input falls from 61.3 to 43.5 tokens. The Hit@5 difference is $-0.18$ percentage points with a paired 95\% interval of $[-0.67,0.30]$ points (Fig.~\ref{fig:tradeoff}). The lower endpoint stays above the original one-point loss margin.
+
+\paragraph{Document continuity.}
+Conditional scores 59.43\% on continuation turns against 60.11\% for fixed recent-2, a net loss of 20 hits. On document switches it reaches 52.31\% against 50.68\%, a net gain of 12 hits. Full concatenation scores 56.81\% on continuation and 19.84\% on switches. Retaining all earlier terms appears most useful when the evidence stays in the same document.
+
+\subsection{Passage construction comparison}
+Table~\ref{tab:chunking} compares the two indexes using identical queries, gate decisions, and BM25 settings. All six methods have higher observed Hit@5 with official passages on both splits. On test, the gains range from 1.15 to 2.42 points. Conditional rewriting gains 2.71 points on validation (95\% interval $[1.46,3.96]$) and 2.15 points on test ($[0.69,3.65]$), a net gain of 93 test hits. The comparison measures the combined effect of section boundaries and hierarchical titles.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Validation} & \multicolumn{3}{c}{Held-out test} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Method & Word & Structure & Change (pp) & Word & Structure & Change (pp) \\
+\midrule
+\input{figures/chunking_rows}
+\end{tabular}
+\caption{Hit@5 (\%) by passage construction. Word uses 4,608 passages with a target of 100 words. Structure uses 4,110 official passages with hierarchical titles. Change is the paired difference in percentage points, computed before rounding.}
+\label{tab:chunking}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Hit@5 (\%)} & \multicolumn{2}{c}{History tokens} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Selection & Full & One sent. & Full & One sent. \\
+\midrule
+\input{figures/ablation_rows}
+\end{tabular}
+\caption{History ablation on 790 turns in 120 validation dialogues. Fixed queries from each history condition are replayed on the official structure-based index.}
+\label{tab:ablation}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Mean & Median & P95 & Calls \\
+\midrule
+\input{figures/timing_rows}
+\end{tabular}
+\caption{Retrieval-stage latency in milliseconds on 120 paired validation turns using the original word-budget index. Calls counts turns with a rewrite. Measurements use one concurrent request and disable prompt caching.}
+\label{tab:timing}
+\end{table}
+
+\subsection{History ablation and latency}
+
+Table~\ref{tab:ablation} compares selection by recency or relevance with matched history counts on the official index, using the saved queries for each history condition. Relevance raises Hit@5 by an average of 0.19 points across answer lengths, with a paired 95\% interval of $[-1.13,1.41]$ points. The average effect of using one sentence per answer is $-0.44$ points, with interval $[-1.89,1.00]$. Sentence extraction saves approximately 14--15\% of history tokens under both selection rules. The intervals leave the retrieval effects uncertain.
+
+On the timed validation sample (Table~\ref{tab:timing}), mean retrieval latency falls from 150.5 to 109.3 ms, a 27.4\% reduction. Median latency falls from 154.6 to 142.7 ms. The 95th percentile stays near 230 ms, consistent with the remaining slower turns still invoking the same model. These timings describe single-request execution on the original index. The rewrite call counts in the main comparison cover the full held-out split.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Correct & Support & Joint & Abstain \\
+\midrule
+\input{figures/answers_rows}
+\end{tabular}
+\caption{Preliminary method-blind answer assessment on the original word-budget index. Counts are out of 64 per method. Support means the chosen citation fully supports the claims. Joint requires full correctness and full support. A single AI reviewer provided these provisional ratings.}
+\label{tab:answers}
+\end{table}
+
+\subsection{Answer correctness and citation support}
+
+The preliminary review on the word-budget index covers all 192 method-level answers (Table~\ref{tab:answers}). It scores 31 conditional and 32 fixed recent-2 replies as fully correct. There are 21 versus 22 replies that are both fully correct and fully supported by the chosen citation. Conditional uses the recent-2 branch on 42 of the 64 turns, where both methods receive the same evidence and produce identical replies. The other 22 conditional turns use the original query. These counts describe a stratified sample and a single AI reviewer. Independent human review is pending.
+
+Correctness and citation support can diverge. On a question about whether a person already enrolled in Medicare could still apply online for retirement benefits, the reply matched the reference but cited a passage about benefits management and Medicare Part B. The reader pointed to a related passage that did not entail the main claim. Reporting both judgments exposes this failure even when the reply and reference agree.
+
+\subsection{Paired retrieval cases}
+
+Both cases use the official structure-based index.
+
+\paragraph{A rewrite retains an old license class.}
+In a held-out motor vehicle dialogue, the user moved from a Class E application question to preparing for a road test. Fixed recent-2 carried the old Class E restriction into its query and missed the annotated passage in its top five. The current question already named the pre-licensing course and road test. Conditional kept that query and retrieved the supporting passage at rank one.
+
+\paragraph{An implicit learner-permit context.}
+In another dialogue, the user asked whether they could go through Central Park. The question passed the length check and contained none of the listed rewrite cues. Conditional used the current question and missed the annotated evidence. Fixed recent-2 restored the motorcycle-learning context and retrieved the learner-permit restriction at rank one.
+
+\section{Discussion and Limitations}
+
+With official structure-based passages, conditional rewriting saves 26.5\% of rewrite calls and stays within the original one-point retrieval loss margin. The subgroup results show different trade-offs. Conditional gains 12 hits on document switches and loses 20 on continuation turns. These subgroups use evidence annotations available only during evaluation. The gate itself uses question wording and available history.
+
+Several limitations bound the finding. The setting is English government-service dialogue, one corpus, one sparse ranker, and one quantized model. Different discourse cues or retrieval scores may favor a different decision rule. We also use human dialogue history. A deployed system can carry its previous generated answers into future turns, allowing errors and irrelevant context to accumulate before the rule is applied. The passage-construction effect was measured in a replay with fixed queries. An end-to-end configuration could recompute IDF-dependent history choices using the structure-based index.
+
+The retrieval metric awards a hit for any annotated span. A passage can contain that span while omitting other evidence needed for a complete answer. An alternative passage can also support a response without matching the annotation. The answer ratings address this gap on a small, balanced sample from the original index. The draft reports one method-blind AI assessment. Timing and answer quality under the structure-based index remain to be measured, and independent human ratings are pending.
+
+A same-budget random selection of eligible turns would help distinguish the effect of choosing which turns to rewrite from the effect of reducing the total call count. Saved current-query and recent-2 rankings allow that comparison without further model decoding. A window-length sweep with matched history formatting would address how the two-turn choice generalizes to other prompt budgets.
+
+\section{Conclusion}
+
+On 4,335 held-out MultiDoc2Dial turns, official structure-based passages improved conditional Hit@5 from 55.69\% to 57.83\%. On the same official index, fixed recent-two-turn rewriting reached 58.02\%. The conditional gate used 26.5\% fewer rewrite calls and its paired Hit@5 interval stayed within the original one-point loss margin. The history ablation found lower token use with sentence extraction and uncertain retrieval effects.
+
+\paragraph{Reproducibility.}
+We retained the frozen rule and model checksums, per-turn queries, ranked passage identifiers, paired summaries, timing logs, randomized review labels, and individual review judgments. The source bundle includes the summary snapshots that generate the tables and figure, as well as the scripts for replaying queries and aggregating the official-index results.
+
+\paragraph{Author contributions.}
+Team member names and agreed contribution percentages are pending for this draft.
+
+{\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{references}
+}
+\end{document}

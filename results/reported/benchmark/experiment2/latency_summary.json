@@ -1,0 +1,24 @@
+{
+  "sample_turns": 120,
+  "concurrency": 1,
+  "prompt_cache": false,
+  "by_stratum": {
+    "first": 13,
+    "continued": 88,
+    "switched": 19
+  },
+  "methods": {
+    "recent2": {
+      "mean_ms": 150.5391477,
+      "p50_ms": 154.556914,
+      "p95_ms": 229.25655584999998,
+      "rewrite_calls": 107
+    },
+    "conditional": {
+      "mean_ms": 109.29175235833333,
+      "p50_ms": 142.6954,
+      "p95_ms": 230.51615805,
+      "rewrite_calls": 77
+    }
+  }
+}

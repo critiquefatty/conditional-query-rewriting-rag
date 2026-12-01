@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f5">
+  <title>多轮对话检索实验室</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>检索实验室</div>
+      <nav class="page-nav" aria-label="实验页面"><a href="/" aria-current="page">校园演示</a><a href="/dataset">数据集评测</a></nav>
+      <div class="system" role="status"><span class="engine-dot" id="engine-dot"></span><span id="engine">连接中</span></div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <h1>多轮对话检索</h1>
+        <p>同一个追问，四种检索方式。看看哪些历史信息影响了回答。</p>
+      </div>
+      <button type="button" id="example" class="button example"><span class="play-icon" aria-hidden="true"></span>运行三轮示例</button>
+    </div>
+    <div class="workspace">
+      <aside class="conversation">
+        <div class="side-top">
+          <h2>对话记录 <span class="count" id="turn-count">0</span></h2>
+          <button type="button" id="reset" class="text-button"><span aria-hidden="true">＋</span> 新对话</button>
+        </div>
+        <nav class="turn-list" id="turn-list" aria-label="选择对话轮次"></nav>
+        <div class="composer">
+          <form id="question-form">
+            <label for="question" id="question-label">输入问题</label>
+            <textarea id="question" name="question" rows="3" maxlength="400" placeholder="例如：缓考怎么申请？" required></textarea>
+            <div class="compose-actions">
+              <span class="keyboard-hint"><kbd>Enter</kbd> 发送</span>
+              <button type="submit" id="ask" class="button primary">提问</button>
+            </div>
+          </form>
+          <div id="feedback" aria-live="polite" role="status" hidden></div>
+        </div>
+        <div class="corpus-note">
+          <div><span class="book-icon" aria-hidden="true"></span><strong>模拟校园办事指南</strong></div>
+          <p id="corpus">教学示例语料，条款仅用于演示。</p>
+        </div>
+      </aside>
+      <section class="inspector" id="inspector" aria-label="检索结果"></section>
+    </div>
+  </main>
+  <noscript>请启用 JavaScript 以使用交互式检索演示。</noscript>
+</body>
+</html>

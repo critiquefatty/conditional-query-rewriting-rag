@@ -1,0 +1,428 @@
+{
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M",
+  "dialogues": 120,
+  "verified_recent2_turns": 790,
+  "format_repairs": 0,
+  "groups": {
+    "all": {
+      "turns": 790,
+      "methods": {
+        "recent_full": {
+          "hit1": 0.3139240506329114,
+          "hit5": 0.5506329113924051,
+          "hit5_count": 435,
+          "mrr5": 0.40656118143459913,
+          "mean_history_tokens": 62.18101265822785
+        },
+        "recent_sentence": {
+          "hit1": 0.31518987341772153,
+          "hit5": 0.5518987341772152,
+          "hit5_count": 436,
+          "mrr5": 0.40827004219409285,
+          "mean_history_tokens": 53.38987341772152
+        },
+        "relevant_full": {
+          "hit1": 0.31139240506329113,
+          "hit5": 0.5582278481012658,
+          "hit5_count": 441,
+          "mrr5": 0.4068143459915612,
+          "mean_history_tokens": 64.08481012658228
+        },
+        "relevant_sentence": {
+          "hit1": 0.30886075949367087,
+          "hit5": 0.5569620253164557,
+          "hit5_count": 440,
+          "mrr5": 0.40556962025316456,
+          "mean_history_tokens": 54.620253164556964
+        }
+      },
+      "paired_hit5_effects": {
+        "relevant_minus_recent_full": {
+          "difference": 0.007594936708860759,
+          "ci95": [
+            -0.005050824702723437,
+            0.020512820512820513
+          ]
+        },
+        "relevant_minus_recent_sentence": {
+          "difference": 0.005063291139240506,
+          "ci95": [
+            -0.007556913293585879,
+            0.017435708477727876
+          ]
+        },
+        "sentence_minus_full_recent": {
+          "difference": 0.0012658227848101266,
+          "ci95": [
+            -0.012674673331917932,
+            0.015056934610316326
+          ]
+        },
+        "sentence_minus_full_relevant": {
+          "difference": -0.0012658227848101266,
+          "ci95": [
+            -0.016230220037453186,
+            0.012738853503184714
+          ]
+        },
+        "main_effect_selection": {
+          "difference": 0.006329113924050633,
+          "ci95": [
+            -0.006173798021624107,
+            0.01856713275334115
+          ]
+        },
+        "main_effect_compression": {
+          "difference": 0.0,
+          "ci95": [
+            -0.013836913644788746,
+            0.013191785438527653
+          ]
+        },
+        "interaction": {
+          "difference": -0.002531645569620253,
+          "ci95": [
+            -0.010038589294236257,
+            0.0049813200498132005
+          ]
+        }
+      }
+    },
+    "continued": {
+      "turns": 537,
+      "methods": {
+        "recent_full": {
+          "hit1": 0.3202979515828678,
+          "hit5": 0.5381750465549349,
+          "hit5_count": 289,
+          "mrr5": 0.40720049658597146,
+          "mean_history_tokens": 71.08752327746741
+        },
+        "recent_sentence": {
+          "hit1": 0.3221601489757914,
+          "hit5": 0.5344506517690876,
+          "hit5_count": 287,
+          "mrr5": 0.40747982619490997,
+          "mean_history_tokens": 60.98510242085661
+        },
+        "relevant_full": {
+          "hit1": 0.3165735567970205,
+          "hit5": 0.5456238361266295,
+          "hit5_count": 293,
+          "mrr5": 0.40586592178770947,
+          "mean_history_tokens": 72.91433891992551
+        },
+        "relevant_sentence": {
+          "hit1": 0.31471135940409684,
+          "hit5": 0.5400372439478585,
+          "hit5_count": 290,
+          "mrr5": 0.40397268777157047,
+          "mean_history_tokens": 62.13594040968343
+        }
+      },
+      "paired_hit5_effects": {
+        "relevant_minus_recent_full": {
+          "difference": 0.0074487895716946,
+          "ci95": [
+            -0.00927643784786642,
+            0.026023516299419194
+          ]
+        },
+        "relevant_minus_recent_sentence": {
+          "difference": 0.00558659217877095,
+          "ci95": [
+            -0.011152935556893936,
+            0.022224287484510538
+          ]
+        },
+        "sentence_minus_full_recent": {
+          "difference": -0.0037243947858473,
+          "ci95": [
+            -0.022182172930786608,
+            0.014870580742525251
+          ]
+        },
+        "sentence_minus_full_relevant": {
+          "difference": -0.00558659217877095,
+          "ci95": [
+            -0.02564102564102564,
+            0.013741419368465575
+          ]
+        },
+        "main_effect_selection": {
+          "difference": 0.006517690875232775,
+          "ci95": [
+            -0.009488569621396945,
+            0.023576084204821383
+          ]
+        },
+        "main_effect_compression": {
+          "difference": -0.004655493482309125,
+          "ci95": [
+            -0.02332638537538297,
+            0.013780343237482059
+          ]
+        },
+        "interaction": {
+          "difference": -0.00186219739292365,
+          "ci95": [
+            -0.011407387289516567,
+            0.007561436672967864
+          ]
+        }
+      }
+    },
+    "switched": {
+      "turns": 133,
+      "methods": {
+        "recent_full": {
+          "hit1": 0.2556390977443609,
+          "hit5": 0.46616541353383456,
+          "hit5_count": 62,
+          "mrr5": 0.33709273182957394,
+          "mean_history_tokens": 82.32330827067669
+        },
+        "recent_sentence": {
+          "hit1": 0.2556390977443609,
+          "hit5": 0.48872180451127817,
+          "hit5_count": 65,
+          "mrr5": 0.3461152882205514,
+          "mean_history_tokens": 70.89473684210526
+        },
+        "relevant_full": {
+          "hit1": 0.2556390977443609,
+          "hit5": 0.48120300751879697,
+          "hit5_count": 64,
+          "mrr5": 0.34398496240601506,
+          "mean_history_tokens": 86.25563909774436
+        },
+        "relevant_sentence": {
+          "hit1": 0.24812030075187969,
+          "hit5": 0.49624060150375937,
+          "hit5_count": 66,
+          "mrr5": 0.34423558897243106,
+          "mean_history_tokens": 73.55639097744361
+        }
+      },
+      "paired_hit5_effects": {
+        "relevant_minus_recent_full": {
+          "difference": 0.015037593984962405,
+          "ci95": [
+            -0.02190183555173894,
+            0.05223880597014925
+          ]
+        },
+        "relevant_minus_recent_sentence": {
+          "difference": 0.007518796992481203,
+          "ci95": [
+            -0.024004838709677418,
+            0.04032258064516129
+          ]
+        },
+        "sentence_minus_full_recent": {
+          "difference": 0.022556390977443608,
+          "ci95": [
+            0.0,
+            0.05224862529457976
+          ]
+        },
+        "sentence_minus_full_relevant": {
+          "difference": 0.015037593984962405,
+          "ci95": [
+            0.0,
+            0.04099207424468232
+          ]
+        },
+        "main_effect_selection": {
+          "difference": 0.011278195488721804,
+          "ci95": [
+            -0.02239654002713704,
+            0.04477611940298507
+          ]
+        },
+        "main_effect_compression": {
+          "difference": 0.018796992481203006,
+          "ci95": [
+            0.0,
+            0.04616071428571432
+          ]
+        },
+        "interaction": {
+          "difference": -0.007518796992481203,
+          "ci95": [
+            -0.024,
+            0.0
+          ]
+        }
+      }
+    },
+    "at_least_three_pairs": {
+      "turns": 430,
+      "methods": {
+        "recent_full": {
+          "hit1": 0.27906976744186046,
+          "hit5": 0.49767441860465117,
+          "hit5_count": 214,
+          "mrr5": 0.36697674418604653,
+          "mean_history_tokens": 81.4860465116279
+        },
+        "recent_sentence": {
+          "hit1": 0.2813953488372093,
+          "hit5": 0.5023255813953489,
+          "hit5_count": 216,
+          "mrr5": 0.3701937984496124,
+          "mean_history_tokens": 70.92325581395349
+        },
+        "relevant_full": {
+          "hit1": 0.2744186046511628,
+          "hit5": 0.5116279069767442,
+          "hit5_count": 220,
+          "mrr5": 0.3674418604651163,
+          "mean_history_tokens": 84.98372093023256
+        },
+        "relevant_sentence": {
+          "hit1": 0.26976744186046514,
+          "hit5": 0.5116279069767442,
+          "hit5_count": 220,
+          "mrr5": 0.36523255813953487,
+          "mean_history_tokens": 73.18372093023255
+        }
+      },
+      "paired_hit5_effects": {
+        "relevant_minus_recent_full": {
+          "difference": 0.013953488372093023,
+          "ci95": [
+            -0.009260335917312661,
+            0.038005414826741496
+          ]
+        },
+        "relevant_minus_recent_sentence": {
+          "difference": 0.009302325581395349,
+          "ci95": [
+            -0.013825682996136696,
+            0.03160629187717225
+          ]
+        },
+        "sentence_minus_full_recent": {
+          "difference": 0.004651162790697674,
+          "ci95": [
+            -0.01442569612590799,
+            0.02336448598130841
+          ]
+        },
+        "sentence_minus_full_relevant": {
+          "difference": 0.0,
+          "ci95": [
+            -0.020137629239978232,
+            0.018648018648018648
+          ]
+        },
+        "main_effect_selection": {
+          "difference": 0.011627906976744186,
+          "ci95": [
+            -0.011114232209737828,
+            0.03409968149427772
+          ]
+        },
+        "main_effect_compression": {
+          "difference": 0.002325581395348837,
+          "ci95": [
+            -0.016473515472539727,
+            0.020643388168301174
+          ]
+        },
+        "interaction": {
+          "difference": -0.004651162790697674,
+          "ci95": [
+            -0.018309799744803804,
+            0.009029345372460496
+          ]
+        }
+      }
+    },
+    "different_pair_selection": {
+      "turns": 186,
+      "methods": {
+        "recent_full": {
+          "hit1": 0.26344086021505375,
+          "hit5": 0.5376344086021505,
+          "hit5_count": 100,
+          "mrr5": 0.37482078853046596,
+          "mean_history_tokens": 83.83333333333333
+        },
+        "recent_sentence": {
+          "hit1": 0.27419354838709675,
+          "hit5": 0.5483870967741935,
+          "hit5_count": 102,
+          "mrr5": 0.38539426523297493,
+          "mean_history_tokens": 72.36559139784946
+        },
+        "relevant_full": {
+          "hit1": 0.25268817204301075,
+          "hit5": 0.5698924731182796,
+          "hit5_count": 106,
+          "mrr5": 0.37589605734767023,
+          "mean_history_tokens": 91.91935483870968
+        },
+        "relevant_sentence": {
+          "hit1": 0.24731182795698925,
+          "hit5": 0.5698924731182796,
+          "hit5_count": 106,
+          "mrr5": 0.3739247311827957,
+          "mean_history_tokens": 77.59139784946237
+        }
+      },
+      "paired_hit5_effects": {
+        "relevant_minus_recent_full": {
+          "difference": 0.03225806451612903,
+          "ci95": [
+            -0.023262653898768807,
+            0.08333333333333333
+          ]
+        },
+        "relevant_minus_recent_sentence": {
+          "difference": 0.021505376344086023,
+          "ci95": [
+            -0.03371744126659857,
+            0.07223230912476726
+          ]
+        },
+        "sentence_minus_full_recent": {
+          "difference": 0.010752688172043012,
+          "ci95": [
+            -0.01031061374926553,
+            0.031914893617021274
+          ]
+        },
+        "sentence_minus_full_relevant": {
+          "difference": 0.0,
+          "ci95": [
+            -0.02197802197802198,
+            0.021052631578947368
+          ]
+        },
+        "main_effect_selection": {
+          "difference": 0.026881720430107527,
+          "ci95": [
+            -0.0273224043715847,
+            0.07692819148936172
+          ]
+        },
+        "main_effect_compression": {
+          "difference": 0.005376344086021506,
+          "ci95": [
+            -0.009711117456691412,
+            0.019609220092531396
+          ]
+        },
+        "interaction": {
+          "difference": -0.010752688172043012,
+          "ci95": [
+            -0.04128856300803346,
+            0.01724387083914691
+          ]
+        }
+      }
+    }
+  }
+}
