@@ -18,6 +18,10 @@ MultiDoc2Dial 主实验使用 **4,110 个官方结构段落**。验证集有 4,4
 - [分块对照](results/reported/benchmark/structure/test_summary.json)和[官方结构分组结果](results/reported/benchmark/structure/test_breakdown.json)
 - [验证集汇总](results/reported/benchmark/structure/validation_summary.json)和[原测试实验方案](results/reported/benchmark/held_out/frozen_protocol.json)
 
+## 可选实验：对话历史证据检索
+
+在相同的官方结构段落上，BM25 可以根据历史检索位置给候选段落重新排序。只用系统自身检索反馈时，官方测试集 Hit@5 为 60.30%；使用此前人工回答时为 68.97%。两项实验均为零改写。运行命令、冻结配置和逐轮排名校验见 [历史证据检索实验](history_bm25/README.md)。
+
 ## 本地演示
 
 用 Python 3.9 或更高版本，在仓库根目录运行：

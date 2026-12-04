@@ -1,0 +1,57 @@
+{
+  "retrieved": {
+    "config": {
+      "beta0": 1.4,
+      "theta0": -1.0,
+      "w_out": 8,
+      "w_in": 1.0,
+      "w_nov": 0.5
+    },
+    "options": {
+      "a_seq": 0.75,
+      "discount_switch": true,
+      "reset_policy": "coupled",
+      "gain_curve": "root",
+      "text_gain_curve": "linear",
+      "confidence_map": "root",
+      "text_observation": "equal"
+    },
+    "source": "posterior_top5"
+  },
+  "answer": {
+    "config": {
+      "beta0": 1.2,
+      "theta0": -0.25,
+      "w_out": 14.0,
+      "w_in": 0.5,
+      "w_nov": 3.0
+    },
+    "options": {
+      "a_seq": 0.75,
+      "discount_switch": true,
+      "reset_policy": "coupled",
+      "gain_curve": "linear",
+      "text_gain_curve": "linear",
+      "confidence_map": "root",
+      "text_observation": "equal"
+    }
+  },
+  "answer-no-discount": {
+    "config": {
+      "beta0": 1.2,
+      "theta0": -0.25,
+      "w_out": 14.0,
+      "w_in": 0.5,
+      "w_nov": 3.0
+    },
+    "options": {
+      "a_seq": 0.75,
+      "discount_switch": false,
+      "reset_policy": "coupled",
+      "gain_curve": "linear",
+      "text_gain_curve": "linear",
+      "confidence_map": "root",
+      "text_observation": "equal"
+    }
+  }
+}
