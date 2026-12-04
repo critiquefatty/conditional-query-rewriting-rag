@@ -1,3 +1,7 @@
+## TraceFuse
+
+[Paper](tracefuse/manuscript.pdf) | [Code and experiment results](tracefuse/) | [Overleaf source](tracefuse/overleaf.zip) | [Reproduction package](tracefuse/research-companion.zip)
+
 # Conditional Query Rewriting for Efficient Conversational RAG
 
 这个课程项目研究多轮 RAG 中哪些用户问题值得调用模型改写。有历史时，遇到很短或带指代的追问，系统用 Qwen3-4B 根据最近两轮问答改写。其他轮次用原问题。所有方法都使用同一个 BM25 检索器。

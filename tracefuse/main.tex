@@ -1,0 +1,84 @@
+\documentclass[sigconf,natbib=true,anonymous=true]{acmart}
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmConference[SIGIR '27 submission]{Submitted for review to SIGIR 2027}{July 2027}{San Jose, CA, USA}
+\acmDOI{}
+\acmISBN{}
+\title[TraceFuse]{TraceFuse: Hybrid Conversational Retrieval with Passage Memory}
+\author{Anonymous Author(s)}
+\begin{document}
+\begin{abstract}
+Follow-up questions often omit details supplied in earlier turns. TraceFuse combines lexical retrieval with BM25 and semantic retrieval with BGE. Each retriever carries a distribution over passages across turns, spreads that probability to related passages, and weighs it against a corpus-wide search for the current question. A weighted sum of the two distributions ranks passages for the answer generator. On MultiDoc2Dial, TraceFuse finds a relevant passage in the top five for 65.33\% of turns when it updates from its own rankings and 72.90\% when it updates from prior reference answers. With reference answers, it achieves the highest top-rank hit rate and mean reciprocal rank at five among the evaluated retrievers. On CORAL, both sources of feedback improve retrieval over current-question search and historical result pooling.
+
+\end{abstract}
+\ccsdesc[500]{Information systems~Retrieval models and ranking}
+\ccsdesc[300]{Information systems~Question answering}
+\keywords{Conversational retrieval, passage ranking, passage memory, retrieval feedback}
+\maketitle
+
+\section{Introduction}
+When a user asks whether a fee applies overseas, the previous turn may identify the fee and the current question may point to a different section of the policy. BM25 can recover an exact fee name, while BGE can find passages that describe the same policy in different words. This gives the two retrievers different evidence about where to look next.
+
+TraceFuse carries that evidence across turns. Each retriever maintains a probability distribution over passages and uses the current question to decide how strongly to rely on it. The weighted sum of the two distributions determines the final ranking. After ranking, each retriever updates its own distribution from its ranked passages or the completed answer. We evaluate both update sources and measure how much each retriever contributes.
+
+\section{Related work}
+History-aware retrievers such as HAConvDR and ChatRetriever learn to retrieve directly from conversational inputs~\cite{mo2024history,mao2024chatretriever}. The SRI baseline pools rankings from earlier turns~\cite{sri}. TraceFuse propagates passage probabilities across turns and weights them using current retrieval evidence.
+
+\input{method}
+
+\section{Experimental design}
+\begin{table*}[t]
+\centering
+\caption{MultiDoc2Dial retrieval on the official test (4,335 turns). Scores are percentages.}
+\label{tab:main}
+\begin{tabular}{lrrr}
+\toprule Method & Hit@5 & Hit@1 & MRR@5 \\
+\midrule \input{retrieval_rows.tex}
+\end{tabular}
+\end{table*}
+
+\paragraph{Evaluation.}
+We index 4,110 passages from 488 MultiDoc2Dial documents~\cite{feng2021multidoc,upstream}. A passage is relevant if it contains an annotated evidence span from the correct document. The official test contains 4,335 turns from 661 dialogues. Hit@$k$ is the fraction of turns with a relevant passage among the first $k$ results. MRR@5 averages the reciprocal rank of the first relevant passage, assigning zero when the first five contain none. We select settings on validation dialogues. In the answer-feedback condition, TraceFuse updates its state with the reference answer after ranking the current turn.
+
+\paragraph{Retrieval settings.}
+BM25 and BGE mix transitions within a document, between nearby passages, and between similar passages with weights of $(0.55,0.3375,0.1125)$ and $(0.55,0.34,0.11)$, respectively. The document transition is uniform for BGE. For BM25, a fraction $\sqrt{l/l_{\max}}$ spreads uniformly within a document of $l$ passages. Here $l_{\max}$ is the largest passage count of any document. The rest stays at the source passage. Lexical confidence decays by a factor of 0.75, and dense confidence decays by 0.90 with answer feedback or 0.97 with retrieval feedback. We use BGE-small~\cite{bge}, with reference cosine $\mu_D=0.625$ and a cosine range of $[0.60,0.80]$ for the update gain.
+
+\section{Results}
+\paragraph{Retrieval.}
+We evaluate released ChatRetriever~\cite{mao2024chatretriever}, DiSCo~\cite{lupart2025disco}, and DRAGON-Multiturn~\cite{liu2024chatqa} models on the same passages and test turns. Each receives earlier questions and reference answers. ChatRetriever uses UltraChat and MS MARCO training data. DiSCo distills a query model on TopiOCQA and uses a passage model trained on MS MARCO. DRAGON-Multiturn trains on document-grounded dialogues. TraceFuse reaches 65.33\% Hit@5 using its rankings as feedback. With prior reference answers, it reaches 72.90\% Hit@5, 41.13\% Hit@1, and 53.46\% MRR@5. ChatRetriever achieves the highest Hit@5 at 73.13\%. TraceFuse with answer feedback achieves the highest Hit@1 and MRR@5 (Table~\ref{tab:main}).
+
+\paragraph{Channel and history ablation.}
+Table~\ref{tab:channel-history} varies the history available to each retriever, using equal weights when both are active to isolate the effect of history. With ranking feedback in both channels, fusion raises Hit@5 to 64.73\%, compared with 60.30\% for BM25 and 55.94\% for BGE alone. Updating only BM25 with reference answers yields 70.15\% Hit@5, compared with 59.63\% when only BGE uses them. Using answers in both channels raises Hit@5 to 72.90\%.
+
+\par\smallskip\noindent\begin{minipage}{\columnwidth}
+\centering
+\captionof{table}{Hit@5 (\%) by BM25 history setting (rows) and BGE history setting (columns). Off omits the retriever. Current uses only the current question. Rankings and Answers update from earlier rankings and reference answers, respectively.}
+\label{tab:channel-history}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+BM25 / BGE & Off & Current & Rankings & Answers \\
+\midrule
+Off & -- & 36.42 & 55.94 & 59.22 \\
+Current & 41.01 & 44.04 & 57.60 & 59.63 \\
+Rankings & 60.30 & 61.43 & 64.73 & 66.25 \\
+Answers & 68.97 & 70.15 & 72.46 & 72.90 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip
+
+\paragraph{State update and propagation.}
+Disabling the extra confidence decay when BM25 favors a corpus-wide search changes Hit@5 from 68.97\% to 69.18\% with answer feedback. Removing BGE transitions between nearby passages lowers validation Hit@5 by 3.05 percentage points.
+
+\paragraph{Transfer to CORAL.}
+On CORAL~\cite{coral} (3,778 turns), TraceFuse reaches 62.20\% Hit@5 with ranking feedback and 61.62\% with reference answers. Fusion using only the current question yields 44.84\%. With the same retrievers, SRI~\cite{sri} reaches 44.97\% using earlier questions and 49.79\% using earlier questions and answers.
+
+\section{Conclusion}
+TraceFuse combines lexical and dense retrieval by fusing passage probabilities while carrying each retriever's evidence into the next turn. On both benchmarks, its own rankings supply useful history. On MultiDoc2Dial, reference answers further improve retrieval, especially when they inform BM25.
+
+\section*{Use of generative AI}
+OpenAI Codex assisted with manuscript drafting, implementation refactoring and preparation of tables.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}

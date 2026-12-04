@@ -1,0 +1,93 @@
+% Requires amsmath, amssymb and graphicx. The figure is a vector PDF.
+\providecommand{\Description}[1]{}
+\section{Method}
+\label{sec:method}
+
+TraceFuse uses the current question to rank passages and carries two states across turns, one for BM25 and one for BGE. Each state contains a distribution over passages and a confidence that controls how strongly the retriever relies on it. Figure~\ref{fig:method-flow} shows how the two channels score passages, fuse their outputs, and update their states. Algorithm~\ref{alg:passage-turn} gives the steps for one turn.
+
+\subsection{Lexical and semantic evidence}
+The corpus contains $N$ passages, each with a source document and a position within it. Given question $q_t$, the lexical channel $L$ scores passages with BM25, counting title terms twice~\cite{robertson2009bm25}. A match on a form number or the name of a benefit can distinguish documents with similar descriptions. To temper the effect of matching many terms, we transform the raw score $s_L(i;q)$ into a logit $\ell_L(i;q)=\beta_L r(q)s_L(i;q)$. For each indexed term $j$ in text $q$, we weight its inverse document frequency $\mathrm{idf}_j$ by its count $\mathrm{tf}_{j,q}$ as $w_j=\mathrm{idf}_j(1+\log\mathrm{tf}_{j,q})$. We set $r(q)=\lVert w\rVert_2/\lVert w\rVert_1$, with $r(q)=1$ when no term matches the index.
+
+The dense channel $D$ scores the same corpus independently. We use a pretrained BGE bi-encoder~\cite{xiao2024cpack}. We encode the question with a retrieval instruction and each passage with its title, and take the cosine similarity $s_D(i;q)$ of their pooled vectors. The scaled score is $\ell_D(i;q)=\beta_D s_D(i;q)$. BGE also supplies the passage-to-passage similarities used to propagate history. Both score scales $\beta_m$ are positive.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{method_flow.pdf}
+\caption{One turn of TraceFuse. The channels fuse passage probabilities for ranking and update their states independently.}
+\Description{BM25 and BGE rank passages with their own histories. The two passage distributions are fused. Each branch is updated from its own observation.}
+\label{fig:method-flow}
+\end{figure*}
+
+\subsection{Balancing fresh search and historical evidence}
+At the start of a turn, channel $m\in\{L,D\}$ holds a passage distribution $b_m$ and a confidence $c_m\in[0,1]$. Its \emph{anchor} is the document with the largest total mass under $b_m$. We propagate the history to $h_m=T_m b_m$, where the columns of $T_m$ are transition distributions. Mass can spread within the source document, move by an offset $\Delta$ of up to two positions within the document with weight $2^{-|\Delta|}$, or follow up to 15 links to similar passages. Lexical links use a passage's 30 highest-weighted terms to find other passages that contain those terms. Dense links join passages with similar BGE embeddings.
+
+For any vector of query logits $\ell$, let $A(\ell)$ contain its 200 highest-scoring passages, or the entire corpus if smaller. The \emph{fresh} and \emph{history-weighted} distributions are
+\begin{align}
+ F(i\mid\ell)&\propto \mathbf{1}_{i\in A(\ell)}\exp(\ell_i), \notag\\
+ S(i\mid\ell,h_m)&\propto h_m(i)\exp(\ell_i).
+ \label{eq:passage-branches}
+\end{align}
+Each line is normalized over passages. Fresh search can place mass anywhere in the corpus, including the anchor. The history-weighted distribution favors passages reachable from earlier evidence and reweights them by their match to the current question.
+
+We compute the strongest raw score inside and outside each channel's own anchor. For BM25, a peak $M$ becomes $z=\log((1+M)/\kappa)$, with $\kappa=2\log(1+N)$. We also measure lexical novelty $n_L$ by summing the weights of indexed query terms absent from the anchor document and dividing by total query weight plus four times the median corpus IDF. For BGE, $z=M-\mu_D$ centers each cosine peak on the encoder's reference cosine $\mu_D$, and $n_D=0$. With subscripts $o$ and $i$ for outside and inside, the fresh-search weight is
+\begin{align}
+ \eta_m &= \theta_m+w_{m,o}z_{m,o}-w_{m,i}z_{m,i}+v_m n_m, \notag\\
+ p_m &= 1-\bigl(1-\sigma(\eta_m)\bigr)\sqrt{c_m}.
+ \label{eq:passage-gate}
+\end{align}
+Here $\sigma$ is the logistic function $\theta_m$ is a bias, and $w_{m,o}$, $w_{m,i}$, and $v_m$ are nonnegative weights. A strong outside match favors a fresh search. Low confidence in the preceding state also raises $p_m$, even if the inside match is strong. The resulting passage distribution is
+\begin{equation}
+ \mathcal{M}(\ell,h_m,p_m)=p_m F(\cdot\mid\ell)+(1-p_m)S(\cdot\mid\ell,h_m).
+ \label{eq:passage-mix}
+\end{equation}
+For question $q_t$ we write $P_m=\mathcal{M}(\ell_m(q_t),h_m,p_m)$. Each dialogue starts with empty states and $c_m=0$. With no history, $p_m=1$ and $\mathcal{M}(\ell,\varnothing,1)=F(\cdot\mid\ell)$. The two channels can subsequently follow different anchor documents.
+
+\subsection{Probability fusion}
+We rank passages by
+\begin{equation}
+ R(i)=(1-\alpha)P_L(i)+\alpha P_D(i)
+ \label{eq:passage-fusion}
+\end{equation}
+and give the answer generator the five highest-ranked passages. The weight $\alpha$ controls the dense channel's contribution on the common scale of normalized passage mass. We use $\alpha=0.50$ with answer feedback and $0.65$ with retrieval feedback.
+
+\subsection{Updating each channel after ranking}
+With \emph{retrieval feedback}, channel $m$ restricts its $P_m$ to its own top five passages and renormalizes the retained mass to form an observation $o_m$. For a purely fresh lexical search, only positive BM25 matches qualify and an empty list supplies no observation. With \emph{answer feedback}, the completed answer $a_t$ can identify passages the question alone left ambiguous. The lexical observation is a softmax over $\ell_L(q_t)+\ell_L(a_t)$. The dense observation is a softmax over $40[s_D(q_t)+s_D(a_t)]$. A missing or refused answer supplies no textual observation.
+
+The gain $g_m\in[0,1]$ controls how much of an observation enters the state. Let $C(v)=1-H(v)/\log n$ measure concentration over $n>1$ candidate passages, where $H(v)$ is Shannon entropy. For a single candidate, $C(v)=1$. Write $F_m=F(\cdot\mid\ell_m(q_t))$. Under retrieval feedback, BM25 uses its question peak divided by $\kappa$ and clipped to $[0,1]$, multiplied by $\sqrt{C(F_L)}$. Under answer feedback it uses the clipped answer peak on the same scale multiplied by $C(o_L)$. BGE uses the question's peak cosine, linearly mapped from the encoder's lower and upper cosine bounds to the unit interval and clipped to $[0,1]$, multiplied by $C(F_D)$ in both modes. A diffuse or weak match thus contributes less to future turns.
+
+Let $\rho_m$ discount older evidence. We use $\bar c_m=c_m$ as the starting confidence. When BM25 strongly favors a corpus-wide search ($p_L\geq 0.75$), it reduces that confidence to $\bar c_L=(1-p_L)c_L$. The new confidence and passage state are
+\begin{align}
+ a_m &=(1-g_m)\rho_m\bar c_m, & c'_m&=a_m+g_m, \notag\\
+ b'_m&=(a_m b_m+g_m o_m)/c'_m. &&
+ \label{eq:passage-update}
+\end{align}
+An absent observation has zero gain, and we clear states with negligible confidence. The pair $(b'_m,c'_m)$ becomes that channel's state at the start of the next turn.
+
+\newcounter{passagealgorithm}
+\begin{figure}[t]
+\centering
+\begin{minipage}{\linewidth}
+\small
+\refstepcounter{passagealgorithm}\label{alg:passage-turn}
+\hrule\smallskip
+\textbf{Algorithm \thepassagealgorithm}\quad Retrieval for one dialogue turn\par
+\smallskip\hrule\smallskip
+\textit{Input.} Question $q_t$, states $(b_m,c_m)$, feedback mode.\par
+\smallskip
+\begin{tabular}{@{}r@{\hspace{0.55em}}p{0.89\linewidth}@{}}
+ 1 & \textbf{for each} $m\in\{L,D\}$ \textbf{do}\\
+ 2 & \quad Score all passages to obtain $\ell_m(q_t)$.\\
+ 3 & \quad If history exists, set $h_m=T_m b_m$ and compute\\
+   & \quad $p_m$ by Eq.~\eqref{eq:passage-gate}. Otherwise use $(\varnothing,1)$.\\
+ 4 & \quad $P_m\gets\mathcal{M}(\ell_m(q_t),h_m,p_m)$.\\
+ 5 & Rank by Eq.~\eqref{eq:passage-fusion} and emit the top five passages.\\
+ 6 & \textbf{for each} $m\in\{L,D\}$ \textbf{do}\\
+ 7 & \quad \textbf{if} retrieval feedback \textbf{then}\\
+ 8 & \qquad Normalize $P_m$ on its own top five to obtain $o_m$.\\
+ 9 & \quad \textbf{else} score $q_t$ and the completed $a_t$ for $o_m$.\\
+10 & \quad Compute $g_m$ and apply Eq.~\eqref{eq:passage-update}.\\
+\end{tabular}\par
+\smallskip\hrule
+\end{minipage}
+\Description{Pseudocode for scoring each channel, fusing rankings and updating the two states.}
+\end{figure}
