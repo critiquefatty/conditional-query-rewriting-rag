@@ -1,0 +1,685 @@
+diff --git a/README.md b/README.md
+index 54bd679..7f17bbc 100644
+--- a/README.md
++++ b/README.md
+@@ -18,6 +18,10 @@ MultiDoc2Dial 主实验使用 **4,110 个官方结构段落**。验证集有 4,4
+ - [分块对照](results/reported/benchmark/structure/test_summary.json)和[官方结构分组结果](results/reported/benchmark/structure/test_breakdown.json)
+ - [验证集汇总](results/reported/benchmark/structure/validation_summary.json)和[原测试实验方案](results/reported/benchmark/held_out/frozen_protocol.json)
+ 
++## 可选实验：对话历史证据检索
++
++在相同的官方结构段落上，BM25 可以根据历史检索位置给候选段落重新排序。只用系统自身检索反馈时，官方测试集 Hit@5 为 60.30%；使用此前人工回答时为 68.97%。两项实验均为零改写。运行命令、冻结配置和逐轮排名校验见 [历史证据检索实验](history_bm25/README.md)。
++
+ ## 本地演示
+ 
+ 用 Python 3.9 或更高版本，在仓库根目录运行：
+diff --git a/history_bm25/README.md b/history_bm25/README.md
+new file mode 100644
+index 0000000..0e256a0
+--- /dev/null
++++ b/history_bm25/README.md
+@@ -0,0 +1,51 @@
++# History-aware BM25 for MultiDoc2Dial
++
++This optional experiment ranks the upstream structural passages with a dialogue-specific passage prior. A fresh search over the current question competes with a search near previous evidence. A new state starts at each dialogue boundary. All profiles run on CPU with zero query rewrites.
++
++## Run
++
++From the repository root, use Python 3.10+ in a virtual environment.
++
++```bash
++python -m pip install -r history_bm25/requirements.txt
++python -m unittest history_bm25.test_model
++python -m history_bm25.evaluate --limit-dialogues 2
++python -m history_bm25.evaluate
++```
++
++The evaluator calls the upstream downloader and verifies the official archive SHA-256. To reuse a local archive, add `--archive /path/to/multidoc2dial.zip`. Use `--split validation` for the full validation population. The default full test compares four sequences of first relevant ranks (0 for misses) to their frozen SHA-256 digests. A mismatch produces a nonzero exit code.
++
++## Official test
++
++All four conditions use the same 4,110 passages, upstream BM25 tokenizer and annotated-span scorer. The test contains 661 dialogues and 4,335 scored turns. The evaluator processes ungraded user turns before scoring later questions.
++
++| Profile | History available at retrieval time | Hits / 4,335 | Hit@5 | MRR@5 |
++| --- | --- | ---: | ---: | ---: |
++| raw | Current question | 1,778 | 41.01% | 28.79% |
++| retrieved | Previous questions and the system's own rankings | 2,614 | 60.30% | 43.16% |
++| answer | Completed reference question–answer exchanges | 2,990 | 68.97% | 50.65% |
++| answer-no-discount | Same exchanges, fast switch discount disabled | 2,999 | 69.18% | 50.66% |
++
++The historical conditional-rewrite replay on this split scored 58.29% (2,702 logical rewrite requests). The upstream README reports 57.83% for its original run. The four arms above can be recomputed without a rewrite service. Treat reference-answer feedback as a separate information condition when comparing systems.
++
++## Use in a dialogue loop
++
++Build one shared `ScaleIndex` from upstream's `BM25(passages)`. Passages require domain, document ID, title and text. Keep passages in document order so adjacent positions reflect consecutive sections. Load a profile from the adjacent JSON and create one `BCARScale` per conversation.
++
++```python
++import json
++from importlib.resources import files
++from history_bm25.model import BCARScale, ScaleIndex
++
++profile = json.loads(files("history_bm25").joinpath("profiles.json").read_text(encoding="utf-8"))["retrieved"]
++index = ScaleIndex(bm25)
++dialogue = BCARScale.from_profile(index, profile)
++
++def search(question):
++    result = dialogue.retrieve(question)
++    positions = result.rank()
++    dialogue.observe_retrieved(result, profile["source"])
++    return [index.passages[i]["id"] for i in positions]
++```
++
++For answer feedback instantiate the matching profile, rank the question first, then call `observe_text(result, question, answer)` when the answer arrives. The evaluation fixture uses previous human answers. The gold references reach only the scorer. Parameters in `profiles.json` were selected on validation discovery; `test_ranks.json` contains digests from the frozen research runs. The graphs and dense score vectors used by this CPU implementation are intended for passage collections of benchmark size.
+diff --git a/history_bm25/__init__.py b/history_bm25/__init__.py
+new file mode 100644
+index 0000000..ebe4020
+--- /dev/null
++++ b/history_bm25/__init__.py
+@@ -0,0 +1 @@
++"""Optional history-aware retrieval for the structural MultiDoc2Dial index."""
+diff --git a/history_bm25/evaluate.py b/history_bm25/evaluate.py
+new file mode 100644
+index 0000000..2182e96
+--- /dev/null
++++ b/history_bm25/evaluate.py
+@@ -0,0 +1,105 @@
++"""Replay three zero-rewrite history profiles against the upstream span scorer."""
++
++import argparse
++from collections import defaultdict
++import hashlib
++import json
++from pathlib import Path
++from zipfile import ZipFile
++
++from benchmark import score, scored_turns
++from compare_chunking import structure_passages
++from multidoc_data import ensure_archive, read_dialogue, verify_archive
++from multidoc_eval import BM25
++
++from .model import BCARScale, ScaleIndex
++
++
++def load_archive(path, split):
++    with ZipFile(path) as archive:
++        docs = json.loads(archive.read("multidoc2dial/multidoc2dial_doc.json"))["doc_data"]
++        groups = json.loads(archive.read(f"multidoc2dial/multidoc2dial_dial_{split}.json"))["dial_data"]
++    passages = [p for domain, group in docs.items() for doc in group.values()
++                for p in structure_passages(domain, doc)]
++    dialogues = [read_dialogue(domain, item) for domain, items in groups.items() for item in items]
++    return BM25(passages), dialogues
++
++
++def exchanges(turns):
++    question = None
++    answers = []
++    for turn in turns:
++        if turn["role"] == "user":
++            if question is not None:
++                yield question, " ".join(answers).strip()
++            question, answers = turn, []
++        elif question is not None and turn["role"] == "agent":
++            answers.append(turn["text"])
++    if question is not None:
++        yield question, " ".join(answers).strip()
++
++
++def retrieved_stream(index, user_questions, profile):
++    state = BCARScale.from_profile(index, profile)
++    for turn_id, text in user_questions:
++        result = state.retrieve(text)
++        ranking = result.rank()
++        state.observe_retrieved(result, profile["source"])
++        yield turn_id, ranking
++
++
++def answer_stream(index, turns, profile):
++    state = BCARScale.from_profile(index, profile)
++    for turn, answer in exchanges(turns):
++        result = state.retrieve(turn["text"])
++        yield turn["turn_id"], result.rank()
++        if answer:
++            state.observe_text(result, turn["text"], answer)
++
++
++def evaluate(bm25, dialogues):
++    index = ScaleIndex(bm25)
++    profiles = json.loads(Path(__file__).with_name("profiles.json").read_text(encoding="utf-8"))
++    ranks = defaultdict(list)
++    for dialogue in dialogues:
++        turns = dialogue["turns"]
++        users = [(t["turn_id"], t["text"]) for t in turns if t["role"] == "user"]
++        predictions = {"raw": {i: bm25.search(q) for i, q in users}}
++        for name, profile in profiles.items():
++            stream = (retrieved_stream(index, users, profile) if name == "retrieved"
++                      else answer_stream(index, turns, profile))
++            predictions[name] = {i: [(bm25.passages[p], 0) for p in ranking] for i, ranking in stream}
++        for turn, _, reply, _ in scored_turns(dialogue):
++            refs = {(r["doc_id"], r["span_id"]) for r in reply["refs"]}
++            for name, by_turn in predictions.items():
++                rank = score(by_turn[turn["turn_id"]], dialogue["domain"], refs)
++                ranks[name].append(rank or 0)
++    return {name: {"turns": len(seq), "hits": sum(r > 0 for r in seq),
++                   "hit_at_5": sum(r > 0 for r in seq) / len(seq),
++                   "mrr_at_5": sum(1 / r for r in seq if r) / len(seq),
++                   "rank_sha256": hashlib.sha256(bytes(seq)).hexdigest()}
++            for name, seq in ranks.items()}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--archive", type=Path, help="Use an existing official MultiDoc2Dial ZIP")
++    parser.add_argument("--split", choices=("validation", "test"), default="test")
++    parser.add_argument("--limit-dialogues", type=int, help="Use the first N dialogues for a smoke test")
++    args = parser.parse_args()
++    if args.limit_dialogues is not None and args.limit_dialogues < 1:
++        parser.error("--limit-dialogues must be positive")
++    path = args.archive or ensure_archive()
++    if args.archive:
++        verify_archive(path)
++    bm25, dialogues = load_archive(path, args.split)
++    result = evaluate(bm25, dialogues[:args.limit_dialogues])
++    print(json.dumps(result, indent=2))
++    if args.split == "test" and args.limit_dialogues is None:
++        expected = json.loads(Path(__file__).with_name("test_ranks.json").read_text(encoding="utf-8"))
++        if {k: v["rank_sha256"] for k, v in result.items()} != expected:
++            raise SystemExit("Official test rank sequences differ from the frozen reference.")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/history_bm25/model.py b/history_bm25/model.py
+new file mode 100644
+index 0000000..e08319d
+--- /dev/null
++++ b/history_bm25/model.py
+@@ -0,0 +1,356 @@
++"""Scale-normalized change-point mixing with un-squashed BM25 likelihoods."""
++
++from collections import Counter
++from dataclasses import dataclass
++from functools import lru_cache
++import math
++import re
++
++import numpy as np
++from scipy import sparse
++from scipy.special import expit, xlogy
++
++from multidoc_eval import tokens
++
++
++K_RET = 200
++RHO = 0.75
++RESET_AT = 0.75
++EPS = 1e-12
++CLEAR_AT = 1e-6
++
++
++REFUSAL = re.compile(
++    r"(?:(?:do|does) not provide|(?:do not|don't) have) enough information"
++    r"|not enough information|cannot answer based on|insufficient information",
++    re.I,
++)
++
++
++def is_refusal(text):
++    return not text.strip() or bool(REFUSAL.search(text))
++
++
++def top_k(scores, k=5, positive=False):
++    """Rank by score with ascending passage position as the tie break."""
++    if k <= 0:
++        return np.empty(0, dtype=int)
++    if k < len(scores):
++        cutoff = np.partition(scores, len(scores) - k)[-k]
++        ids = np.flatnonzero(scores >= cutoff)
++    else:
++        ids = np.arange(len(scores))
++    if positive:
++        ids = ids[scores[ids] > 0]
++    return ids[np.argsort(-scores[ids], kind="stable")[:k]]
++
++
++def softmax(logits):
++    weights = np.exp(logits - logits.max())
++    return weights / weights.sum()
++
++
++def concentration(probability):
++    if len(probability) <= 1:
++        return float(bool(len(probability)))
++    return min(1.0, max(0.0, float(1 + xlogy(probability, probability).sum() / math.log(len(probability)))))
++
++
++@dataclass(frozen=True)
++class ScaleConfig:
++    beta0: float = 1.2
++    theta0: float = 0.0
++    w_out: float = 8.0
++    w_in: float = 2.0
++    w_nov: float = 2.0
++
++    def __post_init__(self):
++        if not all(map(math.isfinite, (self.beta0, self.theta0, self.w_out, self.w_in, self.w_nov))):
++            raise ValueError("The five coefficients must be finite")
++        if self.beta0 <= 0 or min(self.w_out, self.w_in, self.w_nov) < 0:
++            raise ValueError("Temperature must be positive and evidence weights nonnegative")
++
++
++@dataclass(frozen=True)
++class RawQuery:
++    raw: np.ndarray
++    length_corrected: np.ndarray
++    weights: dict
++    active: np.ndarray
++    doc_max: np.ndarray
++    strongest_docs: np.ndarray
++
++
++@dataclass(frozen=True)
++class Posterior:
++    query: RawQuery
++    probability: np.ndarray
++    switched: np.ndarray
++    stayed: np.ndarray | None
++    stay_prior: np.ndarray | None
++    p_switch: float
++    p_switch_raw: float
++    g_raw: float
++    e_out: float
++    e_in: float
++    novel: float
++
++    def rank(self, k=5):
++        # With no stay contribution, match the positive-score BM25 entry point,
++        # including zero-match queries and ties in raw scores.
++        if self.p_switch == 1.0:
++            return self.query.active[self.query.raw[self.query.active] > 0][:max(0, k)]
++        return top_k(self.probability, k, positive=True)
++
++
++class ScaleIndex:
++    """Passage statistics and the stochastic B-CAR transition operators.
++
++    The upstream BM25 index supplies postings and document positions. Semantic
++    graph construction bounds the size of its intermediate sparse product.
++    """
++
++    def __init__(self, bm25):
++        self.passages = bm25.passages
++        self.n = len(self.passages)
++        if self.n == 0:
++            raise ValueError("At least one passage is required")
++        keys = [(p["domain"], p["doc_id"]) for p in self.passages]
++        documents = {key: i for i, key in enumerate(dict.fromkeys(keys))}
++        self.doc = np.array([documents[key] for key in keys])
++        self.n_docs = len(documents)
++        self.doc_size = np.bincount(self.doc)[self.doc]
++        self.spread = np.sqrt(self.doc_size / self.doc_size.max())
++        self.idf = bm25.idf
++        self.postings = {}
++        normalizers = np.asarray(bm25.normalizers)
++        for term, postings in bm25.inverted.items():
++            positions, counts = np.asarray(postings).T
++            self.postings[term] = positions, counts, counts + normalizers[positions]
++        self.scale = 2 * math.log1p(self.n)
++        self.novel_smoothing = 4 * float(np.median(list(self.idf.values()))) if self.idf else 0.0
++        self.doc_terms = [set() for _ in range(self.n_docs)]
++        self.terms = []
++        for position, passage in enumerate(self.passages):
++            counts = Counter(tokens(passage["title"]) * 2 + tokens(passage["text"]))
++            self.terms.append(counts)
++            self.doc_terms[self.doc[position]].update(counts)
++        self.semantic = self._semantic_graph()
++        self.sequential = self._sequential_graph()
++        # Bound dense lexical caching by corpus size as well as query count.
++        self.query = lru_cache(maxsize=max(1, min(16000, (320 << 20) // (16 * self.n + 1600))))(self._query)
++        self.text_evidence = lru_cache(maxsize=max(1, min(5000, (160 << 20) // (8 * self.n))))(
++            self._text_evidence)
++        self.raw_evidence = lru_cache(maxsize=16000)(self._raw_evidence)
++
++    def _semantic_graph(self):
++        vocabulary = {term: i for i, term in enumerate(self.idf)}
++        rows, cols, weights = [], [], []
++        for i, counts in enumerate(self.terms):
++            terms = sorted(counts, key=lambda t: (-counts[t] * self.idf[t], vocabulary[t]))[:30]
++            rows.extend([i] * len(terms))
++            cols.extend(vocabulary[t] for t in terms)
++            weights.extend(counts[t] * self.idf[t] for t in terms)
++        feedback = sparse.csr_matrix((weights, (rows, cols)), shape=(self.n, len(vocabulary)))
++        rows, cols, weights = [], [], []
++        for term, (positions, counts, denominators) in self.postings.items():
++            weights_for_term = counts / denominators
++            rows.extend([vocabulary[term]] * len(positions))
++            cols.extend(positions)
++            weights.extend(weights_for_term / weights_for_term.sum())
++        inverted = sparse.csr_matrix((weights, (rows, cols)), shape=(len(vocabulary), self.n))
++        rows, cols, weights = [], [], []
++        batch = max(1, min(128, 1_000_000 // self.n))
++        for start in range(0, self.n, batch):
++            expanded = feedback[start:start + batch] @ inverted
++            for offset in range(expanded.shape[0]):
++                source = start + offset
++                lo, hi = expanded.indptr[offset:offset + 2]
++                if lo == hi:
++                    destinations, values = [source], np.ones(1)
++                else:
++                    ids, scores = expanded.indices[lo:hi], expanded.data[lo:hi]
++                    cutoff = np.partition(scores, -15)[-15] if len(scores) > 15 else scores.min()
++                    eligible = np.flatnonzero(scores >= cutoff)
++                    order = eligible[np.lexsort((ids[eligible], -scores[eligible]))[:15]]
++                    destinations, values = ids[order], scores[order]
++                rows.extend(destinations)
++                cols.extend([source] * len(destinations))
++                weights.extend(values / values.sum())
++        return sparse.csr_matrix((weights, (rows, cols)), shape=(self.n, self.n))
++
++    def _sequential_graph(self):
++        positions = np.arange(self.n)
++        rows, cols, weights = [], [], []
++        for offset in (0, -1, 1, -2, 2):
++            source = positions[(positions + offset >= 0) & (positions + offset < self.n)]
++            source = source[self.doc[source] == self.doc[source + offset]]
++            rows.extend(source + offset)
++            cols.extend(source)
++            weights.extend([0.5 ** abs(offset)] * len(source))
++        graph = sparse.csr_matrix((weights, (rows, cols)), shape=(self.n, self.n))
++        return (graph @ sparse.diags(1 / np.asarray(graph.sum(axis=0)).ravel())).tocsr()
++
++    def _query(self, text):
++        raw = np.zeros(self.n)
++        weights = {}
++        for term, count in Counter(tokens(text)).items():
++            if term in self.postings:
++                ids, frequencies, denominators = self.postings[term]
++                weight = self.idf[term] * (1 + math.log(count))
++                raw[ids] += weight * frequencies * 2.2 / denominators
++                weights[term] = weight
++        correction = math.sqrt(sum(w * w for w in weights.values())) / sum(weights.values()) if weights else 1.0
++        doc_max = np.zeros(self.n_docs)
++        np.maximum.at(doc_max, self.doc, raw)
++        return RawQuery(raw, raw * correction, weights, top_k(raw, K_RET), doc_max, top_k(doc_max, 2))
++
++    def _text_evidence(self, question, answer, beta0, text_observation):
++        q, a = self.query(question), self.query(answer)
++        query_weight = {"equal": 1.0, "answer_led": 0.5, "answer_only": 0.0}[text_observation]
++        observation = softmax(beta0 * (a.length_corrected + query_weight * q.length_corrected))
++        return observation, concentration(observation), float(a.raw[a.active[0]]) / self.scale
++
++    def _raw_evidence(self, text, beta0):
++        query = self.query(text)
++        probabilities = softmax(beta0 * query.length_corrected[query.active])
++        peak = float(query.raw[query.active[0]]) / self.scale
++        return probabilities, peak, concentration(probabilities)
++
++    def transition(self, belief, a_seq):
++        mass = np.bincount(self.doc, weights=belief, minlength=self.n_docs)
++        document = mass[self.doc] / self.doc_size * self.spread + (1 - self.spread) * belief
++        local = (1 - a_seq) * (self.semantic @ belief)
++        if a_seq:
++            local += a_seq * (self.sequential @ belief)
++        return 0.55 * document + 0.45 * local
++
++    def anchor_evidence(self, query, anchor):
++        inside = query.doc_max[anchor]
++        outside = next((query.doc_max[d] for d in query.strongest_docs if d != anchor), 0.0)
++        novel = sum(w for t, w in query.weights.items() if t not in self.doc_terms[anchor])
++        total = sum(query.weights.values()) + self.novel_smoothing
++        return math.log((1 + outside) / self.scale), math.log((1 + inside) / self.scale), novel / total if total else 0.0
++
++def kalman_update(belief, confidence, observation, gain, rho=RHO):
++    """Update two sufficient statistics using the same old-state mass."""
++    if observation is None:
++        gain = 0.0
++    old = (1 - gain) * rho * confidence if belief is not None else 0.0
++    confidence = gain + old
++    if confidence < CLEAR_AT:
++        return None, 0.0
++    if gain == 0:
++        return belief, confidence
++    if old == 0:
++        return observation, confidence
++    return (gain * observation + old * belief) / max(confidence, EPS), confidence
++
++
++def branches(likelihood, active, stay_prior, p_switch, raw_probabilities=None):
++    switched = np.zeros_like(likelihood)
++    switched[active] = softmax(likelihood[active]) if raw_probabilities is None else raw_probabilities
++    if stay_prior is None:
++        return switched, switched, None
++    support = stay_prior > 0
++    stayed = np.zeros_like(likelihood)
++    stayed[support] = softmax(np.log(stay_prior[support] + EPS) + likelihood[support])
++    return (1 - p_switch) * stayed + p_switch * switched, switched, stayed
++
++
++class BCARScale:
++    """One causal history state per dialogue, with a corpus index shared across dialogues."""
++
++    def __init__(self, index, config=ScaleConfig(), *, a_seq=0.75, discount_switch=True,
++                 reset_policy="coupled", gain_curve="linear", text_gain_curve="linear", confidence_map="identity",
++                 text_observation="equal"):
++        if not 0 <= a_seq <= 1 or reset_policy not in ("coupled", "evidence"):
++            raise ValueError("Invalid transition weight or fast discount policy")
++        if confidence_map not in ("identity", "root"):
++            raise ValueError(confidence_map)
++        self.index = index
++        self.config = config
++        self.a_seq = a_seq
++        self.discount_switch = discount_switch
++        self.reset_policy = reset_policy
++        self.gain_curve = gain_curve
++        self.text_gain_curve = text_gain_curve
++        self.confidence_map = confidence_map
++        self.text_observation = text_observation
++        self.belief = None
++        self.confidence = 0.0
++        self.resets = 0
++
++    @classmethod
++    def from_profile(cls, index, profile, *, a_seq=None):
++        """Build a dialogue state from a frozen profile, optionally disabling adjacency."""
++        options = dict(profile["options"])
++        if a_seq is not None:
++            options["a_seq"] = a_seq
++        return cls(index, ScaleConfig(**profile["config"]), **options)
++
++    def retrieve(self, question):
++        cfg = self.config
++        query = self.index.query(question)
++        likelihood = cfg.beta0 * query.length_corrected
++        prior, p_switch, p_raw, novel = None, 1.0, 1.0, 0.0
++        e_out = math.log((1 + query.raw[query.active[0]]) / self.index.scale)
++        e_in = -math.log(self.index.scale)
++        if self.belief is not None:
++            anchor = np.bincount(self.index.doc, weights=self.belief, minlength=self.index.n_docs).argmax()
++            e_out, e_in, novel = self.index.anchor_evidence(query, anchor)
++            p_raw = float(expit(cfg.theta0 + cfg.w_out * e_out - cfg.w_in * e_in + cfg.w_nov * novel))
++            gamma_bar = math.sqrt(self.confidence) if self.confidence_map == "root" else self.confidence
++            p_switch = 1 - (1 - p_raw) * gamma_bar
++            prior = self.index.transition(self.belief, self.a_seq)
++        raw_probabilities, peak, sharpness = self.index.raw_evidence(question, cfg.beta0)
++        prob, switched, stayed = branches(likelihood, query.active, prior, p_switch, raw_probabilities)
++        if self.gain_curve == "linear":
++            g_raw = min(1, peak) * sharpness
++        elif self.gain_curve == "joint":
++            g_raw = min(1, peak * sharpness)
++        elif self.gain_curve == "quadratic":
++            g_raw = min(1, peak * peak * sharpness)
++        elif self.gain_curve == "root":
++            g_raw = min(1, peak) * math.sqrt(sharpness)
++        else:
++            raise ValueError(self.gain_curve)
++        return Posterior(query, prob, switched, stayed, prior, p_switch, p_raw, g_raw, e_out, e_in, novel)
++
++    def _update(self, result, observation, gain):
++        confidence = self.confidence
++        switch = result.p_switch if self.reset_policy == "coupled" else result.p_switch_raw
++        if self.discount_switch and confidence and switch >= RESET_AT:
++            confidence *= 1 - result.p_switch
++            self.resets += 1
++        self.belief, self.confidence = kalman_update(self.belief, confidence, observation, gain)
++        return gain
++
++    def observe_text(self, result, question, answer, *, refused=False):
++        if refused or is_refusal(answer):
++            return self._update(result, None, 0.0)
++        observation, sharpness, peak = self.index.text_evidence(question, answer, self.config.beta0, self.text_observation)
++        if self.text_gain_curve == "linear":
++            gain = sharpness * min(1, peak)
++        elif self.text_gain_curve == "joint":
++            gain = min(1, sharpness * peak)
++        elif self.text_gain_curve == "exp":
++            gain = sharpness * -math.expm1(-peak)
++        else:
++            raise ValueError(self.text_gain_curve)
++        return self._update(result, observation, gain)
++
++    def observe_retrieved(self, result, source):
++        """Both observations use only the raw-query gain, including after a rewrite."""
++        if source == "raw":
++            observation = result.switched
++        elif source == "posterior_top5":
++            positions = result.rank()
++            observation = np.zeros_like(result.probability)
++            mass = result.probability[positions]
++            if not len(mass):
++                return self._update(result, None, 0.0)
++            observation[positions] = mass / mass.sum()
++        else:
++            raise ValueError(source)
++        return self._update(result, observation, result.g_raw)
+diff --git a/history_bm25/profiles.json b/history_bm25/profiles.json
+new file mode 100644
+index 0000000..6c262e7
+--- /dev/null
++++ b/history_bm25/profiles.json
+@@ -0,0 +1,57 @@
++{
++  "retrieved": {
++    "config": {
++      "beta0": 1.4,
++      "theta0": -1.0,
++      "w_out": 8,
++      "w_in": 1.0,
++      "w_nov": 0.5
++    },
++    "options": {
++      "a_seq": 0.75,
++      "discount_switch": true,
++      "reset_policy": "coupled",
++      "gain_curve": "root",
++      "text_gain_curve": "linear",
++      "confidence_map": "root",
++      "text_observation": "equal"
++    },
++    "source": "posterior_top5"
++  },
++  "answer": {
++    "config": {
++      "beta0": 1.2,
++      "theta0": -0.25,
++      "w_out": 14.0,
++      "w_in": 0.5,
++      "w_nov": 3.0
++    },
++    "options": {
++      "a_seq": 0.75,
++      "discount_switch": true,
++      "reset_policy": "coupled",
++      "gain_curve": "linear",
++      "text_gain_curve": "linear",
++      "confidence_map": "root",
++      "text_observation": "equal"
++    }
++  },
++  "answer-no-discount": {
++    "config": {
++      "beta0": 1.2,
++      "theta0": -0.25,
++      "w_out": 14.0,
++      "w_in": 0.5,
++      "w_nov": 3.0
++    },
++    "options": {
++      "a_seq": 0.75,
++      "discount_switch": false,
++      "reset_policy": "coupled",
++      "gain_curve": "linear",
++      "text_gain_curve": "linear",
++      "confidence_map": "root",
++      "text_observation": "equal"
++    }
++  }
++}
+diff --git a/history_bm25/requirements.txt b/history_bm25/requirements.txt
+new file mode 100644
+index 0000000..0ffddef
+--- /dev/null
++++ b/history_bm25/requirements.txt
+@@ -0,0 +1,2 @@
++numpy>=1.24
++scipy>=1.10
+diff --git a/history_bm25/test_model.py b/history_bm25/test_model.py
+new file mode 100644
+index 0000000..51f8d7f
+--- /dev/null
++++ b/history_bm25/test_model.py
+@@ -0,0 +1,44 @@
++import json
++from pathlib import Path
++import unittest
++
++from multidoc_eval import BM25
++from .evaluate import answer_stream, retrieved_stream
++from .model import BCARScale, ScaleIndex
++
++
++class HistoryTest(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        texts = ["renew a driver license", "driver license fee", "medical insurance form"]
++        cls.bm25 = BM25([dict(id=str(i), domain="example", doc_id=str(i // 2),
++                              title="", text=text) for i, text in enumerate(texts)])
++        cls.index = ScaleIndex(cls.bm25)
++        cls.profiles = json.loads(Path(__file__).with_name("profiles.json").read_bytes())
++
++    def test_first_turn_matches_upstream_and_empty_query(self):
++        state = BCARScale.from_profile(self.index, self.profiles["retrieved"])
++        expected = [int(p["id"]) for p, _ in self.bm25.search("license")]
++        self.assertEqual(state.retrieve("license").rank().tolist(), expected)
++        empty = state.retrieve("xyz")
++        self.assertEqual(empty.rank().tolist(), [])
++        state.observe_retrieved(empty, "posterior_top5")
++        self.assertEqual(state.confidence, 0)
++
++    def test_answer_arrives_after_ranking(self):
++        first = dict(role="user", turn_id=1, text="license")
++        for answer in ("driver license fee", "medical insurance form"):
++            turns = [first, dict(role="agent", text=answer)]
++            _, rank = next(answer_stream(self.index, turns, self.profiles["answer"]))
++            self.assertEqual(rank.tolist(), [0, 1])
++
++    def test_independent_dialogues(self):
++        profile = self.profiles["retrieved"]
++        users = [(1, "license"), (2, "fee")]
++        prior = list(retrieved_stream(self.index, users, profile))
++        again = list(retrieved_stream(self.index, users, profile))
++        self.assertEqual([r.tolist() for _, r in prior], [r.tolist() for _, r in again])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/history_bm25/test_ranks.json b/history_bm25/test_ranks.json
+new file mode 100644
+index 0000000..3cd8142
+--- /dev/null
++++ b/history_bm25/test_ranks.json
+@@ -0,0 +1,6 @@
++{
++  "raw": "ec3978235782e0401ab7b28c12e94e0fec5f3c8ac4341ae3ee2e1001766d30c1",
++  "retrieved": "b9ffe0f81b69958479c209024887db5a2a0a7a1668f2b0f9b0f24f24ab7c3278",
++  "answer": "30c3952a9b7403da06e3d0b747b8fb91b7034d9a17e3f66245859a3aa689c542",
++  "answer-no-discount": "76c47b602f2922960a87e89e3db0faf12759257156648787d52d712f3049db59"
++}
