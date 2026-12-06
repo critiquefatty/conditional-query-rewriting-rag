@@ -1,0 +1,14 @@
+{
+  "observed_at": "2026-12-06T15:32:08+08:00",
+  "split": "dev",
+  "arm": "v2_arm0_base",
+  "gpu": 1,
+  "own_cuda_process_mib": 12390,
+  "concurrent_cuda_process_mib": 10108,
+  "description": "A separate CUDA process was observed after launch; it was absent at the later status check.",
+  "arm1_launch_gate_rejection_mib": 2919,
+  "arm1_guarded_launch_mib": 4,
+  "arm1_cuda_oom": true,
+  "arm1_committed_turns_before_oom": 0,
+  "arm1_cuda_oom_log": "dev_arm1_gpu1_oom.log"
+}

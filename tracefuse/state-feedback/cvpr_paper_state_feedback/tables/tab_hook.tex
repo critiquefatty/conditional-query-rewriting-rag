@@ -1,0 +1,23 @@
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Decode-time last-2-layer QK hook verification.} Measured on \texttt{Qwen3-4B-Instruct-2507} BF16 (RTX~3090). Hooking cached decode steps preserves exact generation IDs and achieves $4.0\times 10^{-7}$ passage-weight parity to cached eager attention while cutting GPU extraction time by $33$--$39\times$ \vs Round-1 post-hoc prefill.}
+  \label{tab:hook}
+  \setlength{\tabcolsep}{4.2pt}
+  \scriptsize
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    Verification Criterion & Measured Value \\
+    \midrule
+    Generated answer text \& token IDs (hook \vs off) & 100\% bit-identical \\
+    Max $|\Delta|$ passage weight (vs.\ cached eager, $B\!=\!3$) & \textbf{4.00e-07} \\
+    Max $|\Delta|$ excerpt token weight (vs.\ cached eager) & \textbf{9.18e-09} \\
+    Max $|\Delta|$ vs.\ separate teacher-forced prefill & 0.00627 \\
+    Extra model forwards / decode tokens / BGE calls & \textbf{0 / 0 / 0} \\
+    \midrule
+    Round-1 post-hoc full prefill (\texttt{dev64} Arm~4) & 137.2 ms/turn \\
+    Decode hook GPU event time (\texttt{dev64} L1 / Joint) & \textbf{4.21} / \textbf{3.75} ms/turn \\
+    Decode hook GPU event time (\texttt{E} L1 / Joint) & \textbf{4.09} / \textbf{3.48} ms/turn \\
+    Paired alternating wall overhead ($B\!=\!3$ test median) & 38.6 ms/turn \\
+    \bottomrule
+  \end{tabular}
+\end{table}

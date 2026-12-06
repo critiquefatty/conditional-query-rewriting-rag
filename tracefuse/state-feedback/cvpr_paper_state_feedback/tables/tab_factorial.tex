@@ -1,0 +1,22 @@
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Stage-1 $2\times 2$ factorial ablation on \texttt{dev64}} (374 scored \texttt{Turn2+} turns; 105 \texttt{Switch} turns). Top block reports arm values (\%); bottom block reports factorial main/interaction effects (pp) with 10,000-bootstrap 95\% CIs. $p_{\text{sw}}^D$ verifies strict \texttt{p\_switch} isolation ($\approx 0.701$ \vs $0.699$ Base, eliminating Round-1's $0.797$ inflation). $^*$ denotes 95\% CI excluding zero.}
+  \label{tab:factorial}
+  \setlength{\tabcolsep}{2.8pt}
+  \scriptsize
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Arm / Factorial Contrast & T2+ P@1 & T2+ PMRR & Sw.\ PMRR & T2+ MRR & T2+ F1 & T2+ R-L & $p_{\text{sw}}^D$ \\
+    \midrule
+    Base (Blind TraceFuse) & 35.29 & 47.33 & 40.75 & 54.21 & 25.17 & 20.91 & 0.6986 \\
+    Level~1 Only (Attn.\ Belief, no WinShift) & \textbf{38.50}$^*$ & \textbf{49.06}$^*$ & 41.33 & \textbf{55.65} & 25.02 & 20.52 & 0.7011 \\
+    Level~2 Only (Zero-Dec.\ $\mathbf{u}_L,\mathbf{u}_D$) & 34.76 & 46.50 & 41.38 & 53.66 & 25.18 & 20.87 & 0.7018 \\
+    \textbf{Dual-Level Joint (L1 + L2)} & 37.97 & 48.61 & \textbf{43.05} & 55.31 & \textbf{25.51} & \textbf{21.44} & 0.7010 \\
+    Dual-Level + Fast Rerank & 38.24 & 48.32 & 40.51 & 54.16 & 25.32 & 20.71 & 0.7009 \\
+    \midrule
+    Level~1 Main Effect (Prob.\ Belief) & \textbf{+3.21$^*$} [0.8,6.0] & \textbf{+1.92$^*$} [0.3,3.8] & +1.13 [-0.4,3.4] & +1.55 [-0.2,3.2] & +0.09 [-0.5,0.6] & +0.09 [-0.4,0.6] & +0.0008 \\
+    Level~2 Main Effect (Dual-Space) & -0.53 [-2.4,0.9] & -0.64 [-2.4,0.6] & +1.17 [-0.4,3.6] & -0.45 [-2.2,1.0] & +0.25 [-0.4,0.9] & +0.44 [-0.2,1.1] & +0.0015 \\
+    Interaction ($\text{L1} \times \text{L2}$) & +0.00 [-3.1,2.8] & +0.37 [-1.7,2.7] & +1.08 [-2.0,5.6] & +0.20 [-2.1,2.5] & +0.49 [-0.5,1.5] & \textbf{+0.96$^*$} [0.0,1.9] & -0.0034 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}

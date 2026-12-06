@@ -1,0 +1,18 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Conversational and Stateful Hybrid Retrieval.}
+Conversational search resolves elliptical follow-ups via query rewriting~\cite{wu2022conqrr,qpp}, specialized multi-turn dense/sparse encoders~\cite{mo2024history,mao2024chatretriever,lupart2025disco,liu2024chatqa}, or historical score/graph propagation~\cite{sri,evoreader}.
+Training-free stateful hybrid filtering maintains separate lexical~\cite{robertson2009bm25} and dense~\cite{xiao2024cpack} Markov beliefs updated by Kalman-like recursions~\cite{kalman1960new} and fused in probability space rather than rank space~\cite{rrf}.
+Unlike multi-pass rewriting or fine-tuned conversational encoders, stateful filtering runs in milliseconds on CPU, but its blind self-update ignores downstream generation evidence.
+Classical relevance feedback~\cite{rocchio1971relevance} updates query vectors from relevant documents; our Level-2 mechanism adapts this idea to multi-turn RAG using \emph{generator-attended} excerpt tokens and precomputed embeddings without extra encoding or decoding.
+
+\paragraph{Generator-Guided RAG and Self-Feedback.}
+Active and reflective RAG pipelines invoke the generator to decide when to retrieve, critique sufficiency, or issue refinement queries~\cite{jiang2023active,asai2024selfrag,gapreader,notesreader,dutirreader,iimasreader,clearreader}.
+Single-token listwise reranking (FIRST)~\cite{firstreader} reuses the generator's next-token logits to rank candidates without autoregressive decoding, while context pruners like Provence~\cite{provencereader} compress evidence via auxiliary encoders.
+In contrast, our study asks whether the \emph{same frozen generator} can directly steer the upstream BM25 and BGE historical state variables $(b_m, c_m, \mathbf{u}_m)$ across dialogue turns at zero extra GPU memory and near-zero latency.
+
+\paragraph{Decode-Time Attention Attribution.}
+Long-context and faithfulness studies show that transformer attention maps expose which context spans support generated claims~\cite{liu2024lost,chuang2024lookback}.
+However, materializing full attention across all layers disables scaled dot-product attention (SDPA) kernels and inflates VRAM, while running a separate teacher-forced prefill pass adds substantial latency ($+137$~ms/turn in our Round-1 baseline).
+Exploiting Grouped-Query Attention (GQA)~\cite{ainslie2023gqa} KV caches during standard autoregressive decoding, we compute exact predictive-row QK weights strictly on the final two layers ($1\times L_{\text{ctx}}$ per step), reducing extraction GPU time to 3.5--4.1~ms/turn while preserving bit-identical decoding.

@@ -1,0 +1,20 @@
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Round-1 controlled screening of four generator-to-state feedback mechanisms on MultiDoc2Dial \texttt{dev64}} (64 dialogues, 444 closed-loop turns; 374 scored \texttt{Turn2+} turns: 269 \texttt{Same}, 105 \texttt{Switch}; \texttt{Qwen3-4B-Instruct-2507} BF16). Prior metrics are evaluated \emph{before} reranking to isolate BM25/BGE state quality. $^*$ marks 10,000-bootstrap paired 95\% CI vs.\ Arm~0 excluding zero.}
+  \label{tab:screening}
+  \setlength{\tabcolsep}{3.6pt}
+  \scriptsize
+  \begin{tabular}{@{}lccccccccccc@{}}
+    \toprule
+    & \multicolumn{4}{c}{Pre-Rerank State Prior (\%)} & \multicolumn{4}{c}{Post-Rerank \& Generation (\%)} & \multicolumn{3}{c}{State \& Cost} \\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-12}
+    Mechanism & T2+ P@1 & T2+ PMRR & Same P@1 & Sw.\ PMRR & Hit@5 & MRR@5 & AllSpan & F1 & Jacc. & +LLM ms & +Tok \\
+    \midrule
+    Arm 0: Blind Baseline (TraceFuse) & 35.29 & 47.33 & 37.17 & 40.75 & 71.39 & 54.21 & \textbf{60.16} & \textbf{25.17} & 0.223 & 0.0 & 0.0 \\
+    Arm 1: Pass-1 Attribution + Repair + $\alpha_t$ & 33.16 & 46.39 & 34.94 & 40.71 & 69.79 & 52.13 & 57.75 & 25.17 & 0.248 & 0.0 & 0.0 \\
+    Arm 2: 1-Token Transition Probe + Bank & 35.83 & 46.54 & 38.29 & 40.32 & 68.45 & 53.28 & 57.22 & 25.12 & 0.233 & 43.9 & 0.9 \\
+    Arm 3: Distilled Dual-Space ($\mathbf{u}_L,\mathbf{u}_D$) & 35.83 & 47.40 & 37.17 & \textbf{42.03}$^*$ & 71.12 & 54.46 & 59.09 & 25.17 & 0.223 & 132.9 & 14.4 \\
+    Arm 4: Attention Attribution + WinShift & \textbf{38.50}$^*$ & \textbf{49.02} & \textbf{41.26}$^*$ & 41.33 & \textbf{72.73} & \textbf{56.00} & 59.63 & 24.97 & 0.236 & 137.2 & 0.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}

@@ -1,0 +1,49 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{cvpr}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\input{preamble}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\usepackage[capitalize]{cleveref}
+
+\title{Attention-Driven Dual-Level State Feedback for Conversational RAG:\\Decode-Time Extraction, Controlled Screening, and Generalization Analysis}
+
+\author{Anonymous Authors\\
+{\tt\small Manuscript in official CVPR format}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Stateful hybrid conversational retrieval-augmented generation (RAG) maintains causal dialogue beliefs inside lexical (BM25) and dense (BGE) channels across turns, yet standard pipelines update both channels \emph{blindly} without feedback from the generator.
+Conversely, naive generator feedback---such as multi-pass leave-one-out shared writeback or feeding raw generated answers back as queries---either collapses dual-channel diversity, injects boilerplate, or adds heavy decoding latency.
+We investigate whether a \emph{single frozen generator} (\texttt{Qwen3-4B-Instruct-2507} BF16) can steer BM25 and BGE historical states cleanly at near-zero extra latency.
+Controlled closed-loop screening of four mechanisms on MultiDoc2Dial \texttt{dev64} (444 turns) exposes sharp failure modes---97.4\% zero-shot transition collapse, Pass-1 preview reset drift ($-2.14$~pp Prior Hit@1), and switch-gate inflation ($0.695 \to 0.797$)---while isolating two complementary active signals: attention-attributed belief (\texttt{Turn2+} Prior Hit@1 $+3.21$~pp$^*$) and grounded dual-space terms (\texttt{Switch} Prior MRR@5 $+1.29$~pp$^*$).
+
+Unifying both signals, we propose \textbf{Attention-Driven Dual-Level State Feedback}: a decode-time last-2-layer QK hook captures exact cached generation-trajectory attention ($4.0\times 10^{-7}$ parity, bit-identical outputs, 3.5--4.1~ms GPU overhead, $33$--$39\times$ faster than post-hoc prefill, zero extra forwards/decodes) to jointly drive channel-preserving belief reweighting and zero-decode grounded dual-space states ($\mathbf{u}_L,\mathbf{u}_D$) under strict switch-gate isolation, paired with prior-confidence adaptive reranking.
+On \texttt{dev64}, Level-1 feedback delivers a significant $+1.92$~pp ($[+0.28,+3.83]$) Prior MRR@5 main effect and the joint system lifts F1 ($+0.34$~pp).
+Crucially, frozen confirmation on 100 disjoint unseen dialogues (\texttt{E}, 679 turns) reveals a clear generalization boundary: while Top-1 channel disagreement drops significantly ($-5.18$~pp$^*$) without diversity collapse, Prior Recall@12 rises $+1.07$~pp, F1 edges up $+0.14$--$0.16$~pp, and adaptive reranking cuts unpadded rerank tokens by 27.4\% (31.6\% on \texttt{Turn2+}), Prior MRR@5 gains attenuate to $-0.00$/$+0.32$/$+0.36$~pp (95\% CIs spanning zero).
+We trace this ceiling to $0.55$ document-uniform diffusion, old-topic pull on unrelated switches, and MultiDoc2Dial's high blind recall (81.6\%), charting where attention state feedback should generalize.
+\end{abstract}
+
+\input{sec/1_intro}
+\input{sec/2_related}
+\input{sec/3_screening}
+\input{sec/4_method}
+\input{sec/5_experiments}
+\input{sec/6_conclusion}
+
+\clearpage
+{\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{references}
+}
+
+\end{document}

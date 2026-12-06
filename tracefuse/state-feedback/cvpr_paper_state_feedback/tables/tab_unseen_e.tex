@@ -1,0 +1,21 @@
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Stage-2 frozen confirmation on unseen \texttt{E} split} (100 disjoint dialogues, 679 turns, 560 scored \texttt{Turn2+} turns: 422 \texttt{Same}, 138 \texttt{Switch}; zero hyperparameter changes from \texttt{dev64}). While Top-1 channel disagreement drops significantly ($-5.18$~pp$^*$) without collapsing Jaccard diversity and Recall@12 rises $+1.07$~pp, \texttt{dev64}'s Prior MRR@5 gain attenuates to $-0.00$/$+0.32$/$+0.36$~pp (95\% CIs spanning zero), and Level~1 dips $-0.97$~pp$^*$ on \texttt{Switch}.}
+  \label{tab:unseen_e}
+  \setlength{\tabcolsep}{3.8pt}
+  \scriptsize
+  \begin{tabular}{@{}lccccccccc@{}}
+    \toprule
+    Frozen Arm & T2+ PMRR & T2+ PR@12 & Same PMRR & Sw.\ PMRR & T2+ MRR@5 & T2+ F1 & T2+ R-L & Disagr.$\downarrow$ & Jacc. \\
+    \midrule
+    Base (Blind TraceFuse) & 48.94 & 81.61 & 50.57 & \textbf{43.94} & 56.23 & 26.05 & 21.97 & 54.64 & 24.13 \\
+    Level~1 Only (Selected Winner) & 48.93 & 82.14 & 50.88 & 42.97$^*$ & 55.73 & \textbf{26.22} & \textbf{22.17} & 51.07$^*$ & 24.99$^*$ \\
+    Dual-Level Joint (L1 + L2) & 49.26 & \textbf{82.68} & 51.24 & 43.20 & 56.15 & 26.20 & 22.14 & \textbf{49.46}$^*$ & 25.73$^*$ \\
+    Dual-Level + Fast Rerank & \textbf{49.30} & \textbf{82.68} & \textbf{51.37} & 42.98 & \textbf{56.82} & 26.04 & 22.09 & 50.00$^*$ & 25.62$^*$ \\
+    \midrule
+    $\Delta$ (Level~1 $-$ Base) & -0.00 & +0.54 & +0.31 & -0.97$^*$ & -0.50 & +0.16 & +0.21 & -3.57$^*$ & +0.86$^*$ \\
+    $\Delta$ (Dual Joint $-$ Base) & +0.32 & +1.07 & +0.67 & -0.74 & -0.08 & +0.14 & +0.18 & -5.18$^*$ & +1.60$^*$ \\
+    $\Delta$ (Dual Fast $-$ Base) & +0.36 & +1.07 & +0.79 & -0.95 & +0.59 & -0.01 & +0.13 & -4.64$^*$ & +1.50$^*$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}

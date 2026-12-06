@@ -1,0 +1,46 @@
+\section{Preliminaries and 4-Direction Screening}
+\label{sec:screening}
+
+\subsection{Stateful Dual-Channel Backbone}
+\label{sec:prelim}
+Let $q_t$ denote the user query at turn $t$ and $H_t$ the last two dialogue exchanges.
+Two independent channels---lexical BM25 ($m\!=\!L$) and dense BGE-small ($m\!=\!D$)~\cite{robertson2009bm25,bge}---each maintain a passage belief $b_m^{(t-1)} \in \Delta^{N-1}$ and confidence $c_m^{(t-1)} \in [0,1]$ over $N=4{,}110$ passages.
+At turn $t$, channel $m$ propagates its belief via a fixed sparse transition operator $h_m = T_m b_m^{(t-1)}$, combining uniform document diffusion ($0.55$) with sequential ($\pm 1, \pm 2$) and top-15 semantic neighbors ($0.45$).
+Comparing current query match inside \vs outside the anchor document $d_m^* = \arg\max_d \sum_{p\in d} b_m(p)$ yields a raw switch probability $p_m^{\text{raw}}$ and confidence-modulated switch gate $p_m = 1 - (1 - p_m^{\text{raw}})\sqrt{c_m}$, mixing fresh retrieval $F_m(q_t)$ with history-weighted retrieval $S_m(q_t, h_m)$:
+\begin{equation}
+  P_m = p_m F_m(q_t) + (1 - p_m) S_m(q_t, h_m),
+  \label{eq:channel}
+\end{equation}
+fused via $R_t(p) = (1-\alpha)P_L(p) + \alpha P_D(p)$ ($\alpha\!=\!0.65$).
+A 12-passage pool $\mathcal{C}_t$ unites top-6 of $R_t$ with unseen top-5 of $P_L$ and $P_D$, ranked via one single-token listwise pass~\cite{firstreader} of \texttt{Qwen3-4B-Instruct-2507}~\cite{qwen2025card} over 55-word current-query matched previews ($\log R_t(p) + 0.25\,z(p)$).
+The same 4B model reads uniform 100-word matched excerpts for the top-5 passages and generates reply $a_t$ (greedy, max 80 tokens).
+In the blind baseline, each channel updates $(b_m, c_m)$ solely from its own top-5 posterior via Kalman recursion~\cite{kalman1960new} with raw-query gain $g_m$:
+\begin{align}
+  c_m^{(t)} &= g_m + (1-g_m)\rho_m c_m^{(t-1)}, \nonumber\\
+  b_m^{(t)} &= \frac{g_m o_m^{(t)} + (1-g_m)\rho_m c_m^{(t-1)} b_m^{(t-1)}}{c_m^{(t)}}.
+  \label{eq:kalman}
+\end{align}
+
+\input{tables/tab_screening}
+
+\subsection{Controlled Four-Direction Screening on \texttt{dev64}}
+\label{sec:r1-screen}
+Before committing to a single architecture, we screen four distinct generator-to-state designs under the exact same closed-loop backbone on MultiDoc2Dial \texttt{dev64} (64 dialogues, 444 turns, 374 scored \texttt{Turn2+} turns: 269 \texttt{Same}, 105 \texttt{Switch}; 10,000 dialogue-clustered paired bootstrap resamples).
+Crucially, we track \textbf{pre-rerank Prior metrics} (evaluated directly on $R_t$ \emph{before} Qwen reranks) to isolate genuine BM25/BGE state improvement, alongside post-rerank retrieval, span visibility, answer F1, Top-5 channel Jaccard (diversity), and extra LLM latency:
+
+\begin{itemize}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Arm~1 (Pass-1 Attribution + Asymmetric Repair + Dynamic $\alpha_t$):} Reuses Pass-1 posterior $q_{\text{gen}}=\operatorname{softmax}(\mathbf{z})$ at 0~ms extra GPU cost to check per-channel history-\vs-fresh alignment $r_m^{\text{hist}}$, discount stale confidence ($r_m^{\text{hist}} < 0.35$), selectively repair only the losing channel upon high-confidence top-1 doc disagreement, freeze on refusal, and adapt $\alpha_t \in [0.35, 0.85]$ via damped mirror descent.
+  \item \textbf{Arm~2 (1-Token Transition Probe + 3-Slot Episodic Bank):} Runs a 1-token pre-retrieval classification probe over $\{\texttt{S},\texttt{D},\texttt{N},\texttt{R}\}$ (stay adjacent, shift in-doc, switch new, return archived) to softly blend $T_m$, shift $p_m$, and archive/restore beliefs in a 3-slot LRU bank.
+  \item \textbf{Arm~3 (Distilled Native Dual-Space State):} Prompts the same 4B model post-answer ($\le 16$ tokens), filters strictly against excerpt/query vocabulary (0\% hallucination), and updates BM25 sparse terms $\mathbf{u}_L$ and BGE embeddings $\mathbf{u}_D$ injected into fresh scoring.
+  \item \textbf{Arm~4 (Attention Attribution + Sub-Window Shift):} Extracts last-2-layer answer-to-context attention via a post-hoc \texttt{[prompt+answer]} forward pass, applies channel-preserving Bayesian reweighting $o_m \propto P_m(1+2w_{\text{attn}})$ (freezing on refusal), and shifts overlapping reading windows on repeat stays.
+\end{itemize}
+
+\subsection{Mechanistic Forensics from Round-1 Telemetry}
+\label{sec:r1-forensics}
+\Cref{tab:screening} and \cref{fig:screen}(a) reveal a stark separation across mechanisms, with telemetry exposing the exact cause of every gain and failure:
+\begin{enumerate}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Arm~4 wins overall without diversity collapse---but window-shifting and post-hoc prefill hurt F1 and latency.} Attention-attributed channel-preserving updates significantly boost \texttt{Turn2+} Prior Hit@1 by \textbf{+3.21~pp} ($[+0.78,+6.01]$) and \texttt{Same} Prior Hit@1 by \textbf{+4.09~pp} ($[+0.72,+7.97]$), lift post-rerank Hit@1/Hit@5/MRR@5 by $+2.67/+1.34/+1.79$~pp, cut refusal by $-2.14$~pp ($[-4.22,-0.26]$), stay positive across all \texttt{Switch} retrieval metrics, and preserve BM25/BGE diversity (Jaccard $0.236$ \vs $0.223$). Yet two clear flaws dragged it down: its 5.0\% reading-window shift moved windows off best-matching spans on \texttt{Same} turns (\texttt{Same} Any-Span $-1.12$~pp, F1 $-0.20$~pp), and its separate post-hoc forward pass added \textbf{+137.2~ms/turn}.
+  \item \textbf{Arm~3 unlocks \texttt{Switch} turns---but leaks into BGE's switch gate.} Grounded dual-space states significantly raise \texttt{Switch} Prior MRR@5 by \textbf{+1.29~pp} ($[+0.10,+2.93]$) and \texttt{Switch} All-Span by $+1.90$~pp, proving native term/vector states can reach cross-document targets outside $T_m$. However, adding $\mathbf{u}_D$ before computing BGE's anchor evidence inflated \texttt{dense\_p\_switch} from $0.695$ to \textbf{0.797} ($+0.102$), over-resetting \texttt{Same} turns ($-0.40$~pp), while decoding 14.4 extra tokens cost $+132.9$~ms/turn.
+  \item \textbf{Arm~2 suffers 97.4\% zero-shot mode collapse.} Frozen 4B classification assigned mean posterior $(0.2\%, \mathbf{97.4\%}, 2.4\%, 0.0\%)$ to $(\texttt{S},\texttt{D},\texttt{N},\texttt{R})$, triggering \textbf{0.0\%} episodic bank returns while crushing BM25's sequential locality ($a_{\text{seq}}: 0.75 \to 0.16$) and dropping \texttt{Same} Prior Recall@12 by $-4.83$~pp ($[-9.17,-1.14]$).
+  \item \textbf{Arm~1 shows Pass-1 preview logits are too noisy for aggressive state resets.} Discounting old confidence on 25.5\%/23.9\% of turns from 55-word previews and drifting $\alpha_t$ toward BM25 ($0.65 \to 0.596$) degraded \texttt{Turn2+} Prior Hit@1 ($-2.14$~pp) and Rerank Hit@1 ($-2.94$~pp), trailing Arm~4's post-generation attention by \textbf{5.35~pp} on Prior Hit@1.
+\end{enumerate}
