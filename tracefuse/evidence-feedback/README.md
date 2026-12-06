@@ -41,4 +41,6 @@ from newly generated outputs.
 
 - [Paper PDF](TraceFuse_CVPR_Manuscript.pdf)
 - [LaTeX source archive](TraceFuse_CVPR_LaTeX.zip)
-- [Experiment report in Chinese](experiment-report.zh.html)
+- [Leave-one-out writeback results and ablations (Chinese)](experiment-report.zh.html)
+- [Leave-one-out retrieval and answer metrics](loo-metrics.tsv)
+- [Fixed-evidence attribution comparison](loo-attribution.tsv)
