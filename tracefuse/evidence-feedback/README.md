@@ -43,4 +43,5 @@ from newly generated outputs.
 - [LaTeX source archive](TraceFuse_CVPR_LaTeX.zip)
 - [Leave-one-out writeback results and ablations (Chinese)](experiment-report.zh.html)
 - [Leave-one-out retrieval and answer metrics](loo-metrics.tsv)
+- [Single-channel retrieval baselines and unmeasured settings](single-channel-metrics.tsv)
 - [Fixed-evidence attribution comparison](loo-attribution.tsv)

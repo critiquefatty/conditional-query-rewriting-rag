@@ -1,0 +1,241 @@
+panel	population	method	method_label	metric	n	score	status
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@1	438	20.77625570776256	measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@3	438	35.38812785388128	measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@5	438	40.8675799086758	measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	MRR@5	438	28.706240487062406	measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@12			not_measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Recall@12			not_measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Token F1			not_measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	ROUGE-L			not_measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Exact match			not_measured
+development	all_annotated	bm25_raw	BM25 单路（无状态）	Explicit insufficiency			not_measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Hit@1	438	19.40639269406393	measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Hit@3	438	31.735159817351597	measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Hit@5	438	37.44292237442922	measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	MRR@5	438	26.03500761035008	measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Hit@12			not_measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Recall@12			not_measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Token F1			not_measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	ROUGE-L			not_measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Exact match			not_measured
+development	all_annotated	bge_raw	BGE 单路（无状态）	Explicit insufficiency			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@1			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@3			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@5			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	MRR@5			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@12			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Recall@12			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Token F1			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	ROUGE-L			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Exact match			not_measured
+development	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Explicit insufficiency			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@1			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@3			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@5			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	MRR@5			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@12			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Recall@12			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Token F1			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	ROUGE-L			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Exact match			not_measured
+development	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Explicit insufficiency			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@1			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@3			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@5			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	MRR@5			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@12			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Recall@12			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Token F1			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	ROUGE-L			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Exact match			not_measured
+development	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Explicit insufficiency			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@1			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@3			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@5			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	MRR@5			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@12			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Recall@12			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Token F1			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	ROUGE-L			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Exact match			not_measured
+development	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Explicit insufficiency			not_measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Hit@1	374	18.71657754010695	measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Hit@3	374	32.88770053475936	measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Hit@5	374	37.967914438502675	measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	MRR@5	374	26.327985739750446	measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Hit@12			not_measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Recall@12			not_measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Token F1			not_measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	ROUGE-L			not_measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Exact match			not_measured
+development	follow_up	bm25_raw	BM25 单路（无状态）	Explicit insufficiency			not_measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Hit@1	374	17.914438502673796	measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Hit@3	374	28.342245989304814	measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Hit@5	374	33.68983957219251	measured
+development	follow_up	bge_raw	BGE 单路（无状态）	MRR@5	374	23.573975044563284	measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Hit@12			not_measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Recall@12			not_measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Token F1			not_measured
+development	follow_up	bge_raw	BGE 单路（无状态）	ROUGE-L			not_measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Exact match			not_measured
+development	follow_up	bge_raw	BGE 单路（无状态）	Explicit insufficiency			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@1			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@3			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@5			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	MRR@5			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@12			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Recall@12			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Token F1			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	ROUGE-L			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Exact match			not_measured
+development	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Explicit insufficiency			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@1			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@3			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@5			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	MRR@5			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@12			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Recall@12			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Token F1			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	ROUGE-L			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Exact match			not_measured
+development	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Explicit insufficiency			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@1			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@3			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@5			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	MRR@5			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@12			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Recall@12			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Token F1			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	ROUGE-L			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Exact match			not_measured
+development	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Explicit insufficiency			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@1			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@3			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@5			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	MRR@5			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@12			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Recall@12			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Token F1			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	ROUGE-L			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Exact match			not_measured
+development	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Explicit insufficiency			not_measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@1	659	20.18209408194234	measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@3	659	36.722306525037936	measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@5	659	42.640364188163886	measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	MRR@5	659	29.011127971674252	measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Hit@12			not_measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Recall@12			not_measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Token F1			not_measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	ROUGE-L			not_measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Exact match			not_measured
+evaluation	all_annotated	bm25_raw	BM25 单路（无状态）	Explicit insufficiency			not_measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Hit@1	659	22.154779969650985	measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Hit@3	659	34.44613050075873	measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Hit@5	659	38.998482549317146	measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	MRR@5	659	28.576125442589785	measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Hit@12			not_measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Recall@12			not_measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Token F1			not_measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	ROUGE-L			not_measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Exact match			not_measured
+evaluation	all_annotated	bge_raw	BGE 单路（无状态）	Explicit insufficiency			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@1			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@3			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@5			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	MRR@5			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@12			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Recall@12			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Token F1			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	ROUGE-L			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Exact match			not_measured
+evaluation	all_annotated	bm25_rank_feedback	BM25 单路（排名反馈）	Explicit insufficiency			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@1			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@3			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@5			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	MRR@5			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Hit@12			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Recall@12			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Token F1			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	ROUGE-L			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Exact match			not_measured
+evaluation	all_annotated	bm25_leave_one_out	BM25 单路（留一回写）	Explicit insufficiency			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@1			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@3			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@5			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	MRR@5			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Hit@12			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Recall@12			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Token F1			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	ROUGE-L			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Exact match			not_measured
+evaluation	all_annotated	bge_rank_feedback	BGE 单路（排名反馈）	Explicit insufficiency			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@1			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@3			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@5			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	MRR@5			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Hit@12			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Recall@12			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Token F1			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	ROUGE-L			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Exact match			not_measured
+evaluation	all_annotated	bge_leave_one_out	BGE 单路（留一回写）	Explicit insufficiency			not_measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Hit@1	560	19.821428571428573	measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Hit@3	560	36.25	measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Hit@5	560	41.964285714285715	measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	MRR@5	560	28.514880952380953	measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Hit@12			not_measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Recall@12			not_measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Token F1			not_measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	ROUGE-L			not_measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Exact match			not_measured
+evaluation	follow_up	bm25_raw	BM25 单路（无状态）	Explicit insufficiency			not_measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Hit@1	560	20.892857142857142	measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Hit@3	560	31.964285714285715	measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Hit@5	560	36.25	measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	MRR@5	560	26.69047619047619	measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Hit@12			not_measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Recall@12			not_measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Token F1			not_measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	ROUGE-L			not_measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Exact match			not_measured
+evaluation	follow_up	bge_raw	BGE 单路（无状态）	Explicit insufficiency			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@1			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@3			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@5			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	MRR@5			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Hit@12			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Recall@12			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Token F1			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	ROUGE-L			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Exact match			not_measured
+evaluation	follow_up	bm25_rank_feedback	BM25 单路（排名反馈）	Explicit insufficiency			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@1			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@3			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@5			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	MRR@5			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Hit@12			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Recall@12			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Token F1			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	ROUGE-L			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Exact match			not_measured
+evaluation	follow_up	bm25_leave_one_out	BM25 单路（留一回写）	Explicit insufficiency			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@1			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@3			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@5			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	MRR@5			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Hit@12			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Recall@12			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Token F1			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	ROUGE-L			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Exact match			not_measured
+evaluation	follow_up	bge_rank_feedback	BGE 单路（排名反馈）	Explicit insufficiency			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@1			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@3			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@5			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	MRR@5			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Hit@12			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Recall@12			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Token F1			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	ROUGE-L			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Exact match			not_measured
+evaluation	follow_up	bge_leave_one_out	BGE 单路（留一回写）	Explicit insufficiency			not_measured
