@@ -1,0 +1,87 @@
+\section{Method: Attention-Driven Dual-Level State Feedback}
+\label{sec:method}
+
+Guided directly by the Round-1 forensics, we unify the two empirically active signals (Arm~4's attention-attributed belief and Arm~3's grounded dual-space state) into a single zero-extra-decode architecture (\cref{fig:arch}, Algorithm~\ref{alg:dual-feedback}), while eliminating all four Round-1 bottlenecks:
+(i)~no post-hoc prefill pass;
+(ii)~no 14-token distillation decode or extra BGE encoding;
+(iii)~no reading-window shifting; and
+(iv)~strict \texttt{p\_switch} isolation to raw queries.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.93\linewidth]{fig_arch.pdf}
+  \caption{\textbf{Architecture of Attention-Driven Dual-Level State Feedback.} During standard SDPA autoregressive generation on \texttt{Qwen3-4B}, a lightweight last-2-layer decode QK hook extracts exact predictive-row attention $\alpha_{\text{tok}}$ ($4.0\times 10^{-7}$ eager parity, 3.5--4.1~ms GPU time, zero extra forwards/decodes). Under a refusal-freeze guard, one attention map simultaneously updates \textbf{Level~1} (channel-preserving probabilistic passage belief $(b_L, b_D)$) and \textbf{Level~2} (zero-decode grounded sparse/dense states $(\mathbf{u}_L, \mathbf{u}_D)$ strictly gated into fresh retrieval $F_m$ while keeping $p_{\text{switch}}$ isolated to raw $q_t$), closing the multi-turn loop with prior-confidence adaptive reranking.}
+  \label{fig:arch}
+\end{figure*}
+
+\subsection{Decode-Time Last-2-Layer QK Hook}
+\label{sec:method-hook}
+Let $X_{\text{ctx}}$ be the left-padded prompt token sequence of length $L_{\text{ctx}}$, containing the five top-ranked 100-word excerpts at exact token spans $\{[s_k, e_k)\}_{k=1}^5$.
+Rather than disabling SDPA across all 36 transformer layers or running a second full forward pass over concatenated \texttt{[prompt+answer]} sequences, we attach a read-only forward hook strictly to the final two attention layers ($\ell \in \{34, 35\}$) during standard cached \texttt{generate()} (\texttt{use\_cache=True}):
+\begin{enumerate}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Predictive-row alignment:} To capture the exact context tokens driving each non-special generated token $y_0, \dots, y_{M-1}$ (excluding EOS targets), we extract only the single final prompt query row during prefill (predicting $y_0$) and each single-token decode query $Q_\tau^{(\ell)} \in \mathbb{R}^{B \times H_q \times 1 \times d}$ (predicting $y_{\tau+1}$, $\tau = 0, \dots, M-2$).
+  \item \textbf{Exact Qwen3 GQA/RoPE/QK-Norm computation:} After applying layer $\ell$'s exact \texttt{q\_proj}, RMS \texttt{q\_norm}, and rotary position embedding to the single query row, we read the already-cached post-\texttt{k\_norm}, post-RoPE keys $K_{\le\tau}^{(\ell)}$ directly from \texttt{past\_key\_value}, repeat KV heads across GQA groups~\cite{ainslie2023gqa}, mask left-padding with $-\infty$, and compute:
+  \begin{equation}
+    A_\tau^{(\ell)} = \operatorname{softmax}\!\left(\frac{Q_\tau^{(\ell)} \big(K_{\le\tau}^{(\ell)}\big)^\top}{\sqrt{d}}\right)_{:,:,0,:L_{\text{ctx}}}.
+    \label{eq:decode-qk}
+  \end{equation}
+  \item \textbf{Streaming accumulation:} Averaging $A_\tau^{(\ell)}$ over attention heads, layers $\{34, 35\}$, and active non-EOS decode steps produces a single prompt-token attribution vector $\alpha_{\text{tok}} \in \mathbb{R}_{\ge 0}^{L_{\text{ctx}}}$ via a sequence of $1 \times L_{\text{ctx}}$ dot products---adding zero extra model forward passes, zero extra decoded tokens, and zero alteration to the generated token IDs.
+\end{enumerate}
+Aggregating $\alpha_{\text{tok}}$ inside each excerpt span immediately yields the normalized passage attribution vector:
+\begin{equation}
+  w_{\text{attn}}(p_k) = \frac{\sum_{i \in [s_k, e_k)} \alpha_{\text{tok}}(i)}{\sum_{j=1}^{5}\sum_{i \in [s_j, e_j)} \alpha_{\text{tok}}(i)}, \qquad k \in \{1,\dots,5\}.
+  \label{eq:passage-attn}
+\end{equation}
+
+\subsection{Level 1: Channel-Preserving Probabilistic Belief}
+\label{sec:method-l1}
+First, a \textbf{Refusal Freeze Guard} checks whether $a_t$ abstains (matching standard refusal patterns or \texttt{"Insufficient evidence"}). If so, both channels freeze ($g_m^{\text{eff}} = 0$) and neither state level updates, preventing failed turns from poisoning subsequent retrieval.
+Otherwise, to avoid Probe~C's shared-override diversity collapse, each channel $m \in \{L, D\}$ builds its own independent observation support $\mathcal{S}_m = \operatorname{Top5}(P_m) \cup \{p_k : w_{\text{attn}}(p_k) \ge 0.25\}$ and applies multiplicative Bayesian reweighting:
+\begin{equation}
+  o_m(p) \propto P_m(p)\,\Big(1 + \beta_{\text{attn}}\,w_{\text{attn}}(p)\Big), \qquad p \in \mathcal{S}_m,
+  \label{eq:l1-update}
+\end{equation}
+with $\beta_{\text{attn}} = 2.0$ (and $w_{\text{attn}}(p)=0$ for $p \notin \{p_1,\dots,p_5\}$), normalized over $\mathcal{S}_m$ and substituted into each channel's standard Kalman update (\cref{eq:kalman}).
+Each channel retains its distinct lexical or semantic ranking skeleton while promoting passages genuinely consumed during generation.
+
+\subsection{Level 2: Zero-Decode Native Dual-Space State with Strict \texorpdfstring{$p_{\text{switch}}$}{p\_switch} Isolation}
+\label{sec:method-l2}
+Because Markov passage transitions $T_m b_m$ cannot reach unlinked cross-document passages on \texttt{Switch} turns, the \emph{same} attention map $\alpha_{\text{tok}}$ simultaneously updates each channel's native representation space at zero extra decoding or encoding cost:
+\begin{itemize}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{BM25 Sparse Grounded Terms ($\mathbf{u}_L$):} Within attended excerpts ($w_{\text{attn}}(p_k)\ge 0.15$), subword attributions $\alpha_{\text{tok}}$ are mapped back to whole words via tokenizer spans and strictly intersected with BM25's corpus vocabulary (excluding short stopwords). Selecting the top-8 words by $\text{attn}\times\text{IDF}$ guarantees 0\% hallucinated terms; $\mathbf{u}_L^{(t)}$ decays prior weights by $0.60$, adds normalized current-turn weights, and retains the top-12 terms by weight$\times$IDF.
+  \item \textbf{BGE Dense Semantic State ($\mathbf{u}_D$):} Reusing precomputed corpus embeddings $\mathbf{e}_p$ already in memory (zero extra BGE inference), we form $\mathbf{v}_t^{\text{attn}} = \operatorname{norm}\!\big(\sum_{k=1}^5 w_{\text{attn}}(p_k)\mathbf{e}_{p_k}\big)$ and apply exponential moving average $\mathbf{u}_D^{(t)} = \operatorname{norm}\!\big(0.55\,\mathbf{u}_D^{(t-1)} + 0.45\,\mathbf{v}_t^{\text{attn}}\big)$.
+\end{itemize}
+\textbf{Strict Switch-Gate Isolation.} At turn $t+1$, anchor evidence, $p_m^{\text{raw}}$, $p_m$, raw gain $g_m$, and the stay branch $S_m$ are computed \emph{exclusively} from the raw query $q_{t+1}$.
+Native states $\mathbf{u}_L^{(t)}$ and $\mathbf{u}_D^{(t)}$ enter \emph{only} the fresh branch $F_m$ logits, modulated by a smooth underspecification gate $\lambda_m(q_{t+1})$ that increases for short or low-peak queries ($\lambda_L \le 0.25$, $\lambda_D \le 0.20$) and tapers toward zero on self-contained queries.
+
+\subsection{Prior-Confidence Adaptive Reranking}
+\label{sec:method-fast}
+To test whether sharper dual-level priors directly yield serving efficiency, we evaluate a closed-loop adaptive router (\texttt{Dual-Level Fast}) on \texttt{Turn2+} using the pre-rerank margin $\Delta R_t = R_t(c_1) - R_t(c_2)$ and top-6 concentration $\mu_6 = \sum_{j=1}^6 R_t(c_j) / \sum_{j=1}^{12} R_t(c_j)$:
+(1)~\textbf{0-Pass Skip} if $\Delta R_t \ge 0.28$ (directly output $c_1\dots c_5$, 0 rerank tokens);
+(2)~\textbf{Half-Pool 6-Candidate Rerank} else if $\mu_6 \ge 0.80$ (score only letters \texttt{A}--\texttt{F}, halving prefill length);
+(3)~\textbf{Full 12-Candidate Rerank} otherwise.
+
+\newcounter{algcounter}
+\begin{figure}[t]
+\centering
+\begin{minipage}{\linewidth}
+\small
+\refstepcounter{algcounter}\label{alg:dual-feedback}
+\hrule\smallskip
+\noindent\textbf{Algorithm \thealgcounter}\quad One Turn of Attention-Driven Dual-Level Feedback\par
+\smallskip\hrule\smallskip
+\noindent\textit{State:} $(b_L,c_L,\mathbf{u}_L)$, $(b_D,c_D,\mathbf{u}_D)$, dialogue $H_t$ (last 2 turns).\par
+\smallskip
+\begin{tabular}{@{}r@{\hspace{0.55em}}p{0.89\linewidth}@{}}
+ 1 & Compute raw $q_t$ match, $p_m$, $g_m$, and stay $S_m$ (\textbf{strictly isolated} from $\mathbf{u}_L,\mathbf{u}_D$).\\
+ 2 & Inject gated $\mathbf{u}_L,\mathbf{u}_D$ into fresh logits $\to F_L, F_D$; mix $P_m$ (\cref{eq:channel}) and fuse $R_t$.\\
+ 3 & Build 12-passage pool $\mathcal{C}_t$; rerank via 1-pass listwise \texttt{Qwen3-4B} (or adaptive 0/6/12 route) $\to (p_1,\dots,p_5)$.\\
+ 4 & Read matched 100w excerpts; generate $a_t$ with \textbf{Last-2-Layer Decode QK Hook} (\cref{eq:decode-qk}) $\to \alpha_{\text{tok}}, w_{\text{attn}}$ (\cref{eq:passage-attn}).\\
+ 5 & \textbf{if} $a_t$ abstains \textbf{then} freeze all states \textbf{else}:\\
+ 6 & \quad \textbf{Level~1:} Update $(b_L,c_L)$ and $(b_D,c_D)$ independently via \cref{eq:l1-update,eq:kalman}.\\
+ 7 & \quad \textbf{Level~2:} Extract Top-8 attended excerpt words $\to \mathbf{u}_L$; EMA $\sum_k w_{\text{attn}}(p_k)\mathbf{e}_{p_k} \to \mathbf{u}_D$.\\
+ 8 & Append $(q_t, a_t)$ to $H_{t+1}$.\\
+\end{tabular}\par
+\smallskip\hrule
+\end{minipage}
+\end{figure}

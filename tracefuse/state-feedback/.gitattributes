@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pdf binary
+reader_probe.py -text whitespace=cr-at-eol
+cvpr_paper_state_feedback/tables/*.tex -text whitespace=cr-at-eol
+cvpr_paper_state_feedback/preamble.tex whitespace=-blank-at-eol
+results/**/*.tsv whitespace=-blank-at-eol

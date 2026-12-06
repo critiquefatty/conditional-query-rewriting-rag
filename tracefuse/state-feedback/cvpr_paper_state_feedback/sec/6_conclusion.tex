@@ -1,0 +1,8 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We systematically investigated whether a single frozen 4B generator (\texttt{Qwen3-4B-Instruct-2507} BF16) can directly steer the historical states of BM25 and BGE in multi-turn conversational RAG without extra models, fine-tuning, or heavy decoding overhead.
+Through controlled four-direction screening on MultiDoc2Dial \texttt{dev64}, we identified exact failure modes of naive state feedback---97.4\% zero-shot transition collapse, Pass-1 preview reset drift, unisolated switch-gate inflation, and window-shift span loss---and unified the two active mechanisms into \textbf{Attention-Driven Dual-Level State Feedback}.
+Our decode-time last-2-layer QK hook extracts exact cached generation-trajectory attention ($4.0\times 10^{-7}$ passage parity, bit-identical generation) in 3.5--4.1~ms/turn ($33$--$39\times$ faster than post-hoc prefill) to jointly drive channel-preserving belief reweighting and zero-decode grounded dual-space states with strict switch-gate isolation.
+While \texttt{dev64} delivered a significant $+1.92$~pp Level-1 Prior MRR@5 main effect and $+0.34$~pp joint F1, rigorous frozen confirmation on 100 unseen dialogues (\texttt{E}, 679 turns) proved that although channel disagreement drops significantly ($-5.18$~pp$^*$), Prior Recall@12 improves ($+1.07$~pp), and adaptive reranking cuts unpadded rerank tokens by 27.4\% (31.6\% on \texttt{Turn2+}), Prior MRR@5 gains attenuate to $+0.32$--$0.36$~pp under TraceFuse's $0.55$ document-uniform diffusion and MultiDoc2Dial's high blind recall ceiling.
+These findings establish both a fast, exact decode-time attribution primitive and a clear mechanistic roadmap for deploying attention-driven state feedback on large cross-document conversational corpora.

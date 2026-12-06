@@ -1,0 +1,76 @@
+\section{Experiments and Generalization Analysis}
+\label{sec:experiments}
+
+\input{tables/tab_factorial}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.90\linewidth]{fig_screen_factorial.pdf}
+  \caption{\textbf{Controlled screening and generalization boundary.} (a)~Round-1 screening on \texttt{dev64} isolates Arm~4's \texttt{Turn2+} Prior Hit@1 ($+3.21$~pp$^*$) and Arm~3's \texttt{Switch} Prior MRR@5 ($+1.29$~pp$^*$) while ruling out Arms~1 and~2. (b)~Comparing Stage-1 \texttt{dev64} against Stage-2 frozen unseen \texttt{E} exposes the exact generalization attenuation: \texttt{dev64}'s $+1.73$~pp$^*$ Prior MRR@5 gain shrinks to $-0.00$/$+0.32$/$+0.36$~pp on \texttt{E}, while Prior Recall@12 rises $+1.07$~pp.}
+  \label{fig:screen}
+\end{figure*}
+
+\subsection{Experimental Protocol and Verification Discipline}
+\label{sec:exp-setup}
+All experiments run on one SHA-256-verified BF16 checkpoint of \texttt{Qwen3-4B-Instruct-2507}~\cite{qwen2025card} (greedy decoding, max 80 new tokens, batch ceiling 12 dialogues) over MultiDoc2Dial's 4,110-passage corpus~\cite{feng2021multidoc} using exact \texttt{BCARScale} BM25 and \texttt{DenseV42} BGE-small channels (\texttt{beta\_cos}=28, \texttt{rho}=0.97).
+We enforce a strict two-stage leak-free protocol:
+(1)~\textbf{Stage~1 (\texttt{dev64}):} 64 dialogues, 444 closed-loop turns (438 scored; 374 \texttt{Turn2+}: 269 \texttt{Same}, 105 \texttt{Switch}) for our $2\times 2$ factorial ablation (\texttt{Base}, \texttt{Level~1 Only}, \texttt{Level~2 Only}, \texttt{Dual-Level Joint}, and \texttt{Dual-Level Fast});
+(2)~\textbf{Stage~2 (Frozen Unseen \texttt{E}):} 100 disjoint dialogues, 679 turns (659 scored; 560 \texttt{Turn2+}: 422 \texttt{Same}, 138 \texttt{Switch}), triggered automatically under pre-registered criteria ($\Delta$ Prior MRR@5 $\ge +1.0$~pp and $\Delta$ F1 $\ge -0.25$~pp on \texttt{dev64}) with \emph{zero hyperparameter changes}.
+Held-out \texttt{Audit132} and \texttt{OfficialTest} remain completely untouched.
+Gold passage IDs, character spans, and human reference answers are loaded solely inside post-hoc grading; all 95\% CIs use \textbf{10,000 dialogue-clustered paired bootstrap resamples}.
+Our control baseline (\texttt{v2\_arm0\_base}) verified 444/444 exact parity with Round-1 pools, rankings, excerpts, and answers, and $0$ max absolute error on \texttt{DenseV42}.
+
+\subsection{Decode-Time QK Hook Parity and Speedup}
+\label{sec:exp-hook}
+\input{tables/tab_hook}
+\Cref{tab:hook} reports our batched ($B\!=\!3$, mixed left-padding) numerical parity unit test and live serving overhead on RTX~3090 GPUs.
+Against an independent post-hoc eager last-2-layer computation on the exact cached SDPA generation trajectory, our decode-time QK hook achieves \textbf{$4.0\times 10^{-7}$} maximum absolute passage-weight difference and \textbf{$9.18\times 10^{-9}$} maximum excerpt-token difference while keeping generated text and token IDs \textbf{100\% bit-identical}.
+Notably, comparing against a \emph{separate} concatenated teacher-forced full-model prefill yields a larger $0.00627$ passage discrepancy due to floating-point divergence between cached step-by-step decoding and full-sequence prefill, confirming that decode-time hooking is not only faster but strictly faithful to the actual generation trajectory.
+In live runs, hook GPU event time drops from Round-1's \textbf{137.2~ms/turn} down to \textbf{3.5--4.1~ms/turn}---a \textbf{33--39$\times$ extraction speedup} at zero extra forward passes, zero extra decode tokens, and zero extra BGE calls (total end-to-end overhead on clean \texttt{E} GPU runs: $+2.68$~ms/turn for \texttt{Dual-Level Joint}, 95\% CI $[-8.50, +11.90]$).
+
+\subsection{Stage-1 \texorpdfstring{$2\times 2$}{2x2} Factorial Ablation on \texttt{dev64}}
+\label{sec:exp-dev64}
+
+\Cref{tab:factorial} dissects both levels cleanly on \texttt{dev64} (\texttt{Turn2+}):
+(1)~\textbf{Switch-gate isolation succeeds:} \texttt{dense\_p\_switch} remains at $0.7010$--$0.7018$ across all feedback arms \vs $0.6986$ Base, completely eliminating Round-1 Arm~3's $0.797$ inflation.
+(2)~\textbf{Removing Round-1's window shift recovers span visibility:} \texttt{Level~1 Only} retains Arm~4's exact retrieval gain---\textbf{+3.21~pp$^*$ Prior Hit@1} ($[+1.04,+5.71]$) and \textbf{+1.73~pp$^*$ Prior MRR@5} ($[+0.10,+3.67]$)---while restoring \texttt{Any/All\_Span} from $-0.53$~pp back to $+0.00$~pp ($62.03\%/60.16\%$).
+(3)~\textbf{Factorial main effects:} Across the $2\times 2$ grid, Level~1 drives a statistically significant \textbf{+1.92~pp$^*$ Prior MRR@5} main effect ($[+0.28,+3.83]$) and \textbf{+3.21~pp$^*$ Prior Hit@1} ($[+0.79,+5.97]$).
+(4)~\textbf{Joint dual-level synergy on \texttt{dev64}:} Although \texttt{Level~2 Only} is slightly negative standalone ($-0.83$~pp Prior MRR@5), combining both levels in \texttt{Dual-Level Joint} achieves the top \texttt{dev64} \textbf{Answer Token F1 (25.51\%, $+0.34$~pp)} and \textbf{ROUGE-L (21.44\%, $+0.53$~pp; significant $\text{L1}\times\text{L2}$ interaction $+0.96$~pp $[+0.02,+1.91]$)}, and boosts \texttt{Switch} post-rerank MRR@5 by \textbf{+3.51~pp$^*$} ($[+0.72,+7.03]$) and \texttt{Switch} Prior MRR@5 by $+2.30$~pp.
+Both \texttt{Level~1 Only} and \texttt{Dual-Level Joint} passed the Stage-2 frozen confirmation gate.
+
+\subsection{Stage-2 Frozen Confirmation on Unseen \texttt{E} and Serving Efficiency}
+\label{sec:exp-e}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.89\linewidth]{fig_efficiency_diagnostics.pdf}
+  \caption{\textbf{Channel state health and serving efficiency.} (a)~Strict raw-query isolation restores \texttt{dense\_p\_switch} from Round-1's unisolated $79.7\%$ back to $68.7\%$ (matching Base $68.7\%$) while cutting Top-1 channel disagreement by $-5.18$~pp$^*$ ($54.6\% \to 49.5\%$) without collapsing Top-5 Jaccard diversity ($24.1\% \to 25.7\%$). (b)~Prior-confidence adaptive routing cuts unpadded rerank tokens by $24.5\%$ on \texttt{dev64} and $27.4\%$ on \texttt{E}, while decode-time QK hooking speeds up attention extraction by $33$--$39\times$ ($137.2 \to 3.5$~ms).}
+  \label{fig:eff}
+\end{figure*}
+\input{tables/tab_unseen_e}
+\input{tables/tab_efficiency}
+
+Evaluating the strictly frozen models on 100 disjoint unseen dialogues (\texttt{E}, 679 turns, 560 scored \texttt{Turn2+}) provides an essential scientific reality check (\cref{tab:unseen_e}, \cref{fig:screen}(b)):
+\begin{itemize}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{What replicated cleanly on \texttt{E}:}
+  (i)~Both channels became significantly better aligned without diversity collapse: \texttt{Top-1 Doc Disagreement} fell by \textbf{$-$5.18~pp$^*$} ($[-7.77,-2.73]$) for \texttt{Dual-Level Joint} ($-3.57$~pp$^*$ for \texttt{Level~1}) while \texttt{Top-5 Jaccard} stayed healthy ($24.1\% \to 25.7\%$, \cref{fig:eff}(a)).
+  (ii)~\texttt{Dual-Level Joint} improved \texttt{Turn2+} Prior Recall@12 by \textbf{+1.07~pp} ($81.61\% \to 82.68\%$, $[-0.18,+2.48]$; \texttt{Switch} $+1.45$~pp $[0.00,+3.76]$), edged up \texttt{Turn2+} Answer F1 ($26.05\% \to 26.20\%$, $+0.14$~pp; \texttt{Level~1} $26.22\%$, $+0.16$~pp) and ROUGE-L ($+0.18$--$0.21$~pp), and reduced \texttt{Switch} refusal by $-2.17$~pp ($[-5.04,0.00]$).
+  (iii)~\textbf{Adaptive reranking efficiency replicated strongly (\cref{tab:efficiency}, \cref{fig:eff}(b)):} on \texttt{E}, \texttt{Dual-Level Fast} routed 16.4\% of \texttt{Turn2+} turns to 0-pass and 37.8\% to 6-candidate reranking, cutting unpadded rerank tokens by \textbf{27.4\%} overall (\textbf{31.6\%} on \texttt{Turn2+}, $-326.9$ tokens/turn) and rerank GPU time by \textbf{$-$34.8~ms/turn} ($-40.9$~ms on \texttt{Turn2+}) while matching Base F1 ($26.04\%$ \vs $26.05\%$) and slightly leading Rerank MRR@5 ($56.82\%$ \vs $56.23\%$). Note that in 12-dialogue batched inference, shared batch padding absorbs part of the unpadded token savings ($-23.7$~ms total on \texttt{dev64} $[-30.4,-17.1]$; $-6.3$~ms on \texttt{E} $[-20.4,+10.6]$, where slightly longer non-refusal outputs offset rerank savings); single-stream \texttt{batch\_size}=1 serving directly captures the full unpadded token reduction.
+  \item \textbf{What did NOT replicate on \texttt{E}:}
+  The headline \texttt{dev64} Prior MRR@5 gain ($+1.73$~pp$^*$ for \texttt{Level~1}, $+1.28$~pp for \texttt{Joint}) attenuated to \textbf{$-$0.00~pp} ($[-1.09,+1.11]$) for \texttt{Level~1}, \textbf{+0.32~pp} ($[-0.84,+1.51]$) for \texttt{Dual-Level Joint}, and \textbf{+0.36~pp} ($[-0.86,+1.62]$) for \texttt{Dual-Level Fast}---all 95\% CIs spanning zero.
+  Moreover, \texttt{Level~1 Only} exhibited a small but statistically significant dip on \texttt{E} \texttt{Switch} Prior MRR@5 ($-0.97$~pp, $[-2.08,-0.06]$).
+\end{itemize}
+
+\subsection{Mechanistic Diagnosis of the Generalization Ceiling}
+\label{sec:exp-diagnosis}
+Synthesizing Probe~C, Round-1 screening, and Stage-1/2 \texttt{v2} runs exposes \textbf{three structural reasons} why online generator-to-belief feedback plateaus around $+0.0$--$+0.4$~pp on MultiDoc2Dial unseen dialogues:
+\begin{enumerate}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Document-uniform diffusion washes out intra-document attention precision:} Inside both \texttt{BCARScale} and \texttt{DenseV42}, $h_m^{(t+1)} = 0.55\,\text{DocUniform}(b_m^{(t)}) + 0.45\,\text{Local}(b_m^{(t)})$. Over half of the passage-level sharpening produced by $w_{\text{attn}}$ on turn $t$ is immediately smeared uniformly across the entire anchor document on turn $t+1$. Whenever the blind baseline already identifies the right anchor document, reweighting passages within that document yields vanishing multi-turn leverage.
+  \item \textbf{Old-topic sharpening pulls against unrelated topic switches:} On \texttt{E} \texttt{Switch} turns, tightening turn $t$'s passage belief (\texttt{Level~1}) slightly resists switching to an unrelated document ($-0.97$~pp$^*$ \texttt{Switch} Prior MRR@5). Adding Level~2 native states recovers \texttt{Switch} Prior Recall@12 ($+1.45$~pp) and \texttt{Switch} F1 ($+0.29$~pp) on same-entity cross-document hops, yet still introduces mild stale-entity drag on completely unrelated shifts, leaving net \texttt{Switch} Prior MRR@5 slightly negative ($-0.74$~pp).
+  \item \textbf{Small-corpus blind recall ceiling and $N\!=\!64$ variance:} MultiDoc2Dial contains only 4,110 passages with 75\% \texttt{Same}-document follow-ups, where blind TraceFuse already achieves \textbf{81.61\%} \texttt{Turn2+} Prior Recall@12 on \texttt{E}. On 64 dialogues (\texttt{dev64}), a 2--3 dialogue swing suffices to create a $+1.7$~pp illusion that regresses toward $+0.3$~pp on 100 disjoint dialogues.
+\end{enumerate}
+
+\paragraph{Concrete Conditions for Generalization.}
+This diagnosis points directly to three high-leverage next steps:
+(1)~evaluating the exact decode-time dual-level feedback architecture on \textbf{large multi-document corpora} with low blind recall and heavy cross-document entity continuation---such as CORAL (201k passages)~\cite{coral} and IBM mtRAG (366k passages)~\cite{mtrag};
+(2)~making the document-diffusion ratio ($0.55$) adaptive to attention concentration so verified intra-document anchors are preserved across turns; and
+(3)~gating Level-2 $(\mathbf{u}_L, \mathbf{u}_D)$ injection off whenever $\cos(\mathbf{v}(q_{t+1}), \mathbf{u}_D^{(t)})$ signals an unrelated topic jump.
+(We also note that GPU~1 experienced transient external process contention during \texttt{dev64} Base timing and caused one clean Arm~1 restart; all efficiency claims therefore rely on same-GPU comparisons on clean GPU~2 and clean \texttt{E} runs.)
